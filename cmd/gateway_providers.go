@@ -78,7 +78,7 @@ func registerProviders(registry *providers.Registry, cfg *config.Config, modelRe
 	}
 
 	if cfg.Providers.OpenRouter.APIKey != "" {
-		orProv := providers.NewOpenAIProvider("openrouter", cfg.Providers.OpenRouter.APIKey, "https://openrouter.ai/api/v1", "anthropic/claude-sonnet-4-5-20250929")
+		orProv := providers.NewOpenAIProvider("openrouter", cfg.Providers.OpenRouter.APIKey, "https://openrouter.ai/api/v1", "anthropic/claude-sonnet-5.5")
 		orProv.WithSiteInfo("https://goclaw.sh", "GoClaw")
 		registry.Register(orProv)
 		slog.Info("registered provider", "name", "openrouter")
@@ -95,7 +95,7 @@ func registerProviders(registry *providers.Registry, cfg *config.Config, modelRe
 	}
 
 	if cfg.Providers.Gemini.APIKey != "" {
-		registry.Register(providers.NewOpenAIProvider("gemini", cfg.Providers.Gemini.APIKey, "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.0-flash"))
+		registry.Register(providers.NewOpenAIProvider("gemini", cfg.Providers.Gemini.APIKey, "https://generativelanguage.googleapis.com/v1beta/openai", providers.GeminiDefaultModel))
 		slog.Info("registered provider", "name", "gemini")
 	}
 
@@ -185,13 +185,14 @@ func registerProviders(registry *providers.Registry, cfg *config.Config, modelRe
 			base = "https://ollama.com"
 		}
 		ctx5s, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		numCtx := providers.FetchOllamaModelContext(ctx5s, config.DockerLocalhost(base), "llama3.3", "")
+		numCtx := providers.FetchOllamaModelContext(ctx5s, config.DockerLocalhost(base), "llama3.3", cfg.Providers.OllamaCloud.APIKey)
 		cancel()
 		var numCtxPtr *int
 		if numCtx != providers.OllamaDefaultNumCtx {
 			numCtxPtr = &numCtx
 		}
-		registry.Register(providers.NewOllamaProvider("ollama-cloud", base, "llama3.3", numCtxPtr, nil))
+		registry.Register(providers.NewOllamaProvider("ollama-cloud", base, "llama3.3", numCtxPtr, nil).
+			WithAPIKey(cfg.Providers.OllamaCloud.APIKey))
 		slog.Info("registered provider", "name", "ollama-cloud")
 	}
 
@@ -353,6 +354,7 @@ func registerProvidersFromDB(registry *providers.Registry, provStore store.Provi
 			}
 			numCtx := resolveOllamaNumCtx(&p)
 			prov := providers.NewOllamaProvider(p.Name, config.DockerLocalhost(host), "llama3.3", numCtx, nil).
+				WithAPIKey(p.APIKey).
 				WithThinkingEnabled(store.ParseThinkingEnabled(p.Settings))
 			registry.RegisterForTenant(p.TenantID, prov)
 			slog.Info("registered provider from DB", "name", p.Name)
@@ -434,6 +436,7 @@ func registerProvidersFromDB(registry *providers.Registry, provStore store.Provi
 			}
 			numCtx := resolveOllamaNumCtx(&p)
 			prov := providers.NewOllamaProvider(p.Name, base, "llama3.3", numCtx, nil).
+				WithAPIKey(p.APIKey).
 				WithThinkingEnabled(store.ParseThinkingEnabled(p.Settings))
 			registry.RegisterForTenant(p.TenantID, prov)
 		case store.ProviderNovita:

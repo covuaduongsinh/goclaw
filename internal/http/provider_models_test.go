@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -213,12 +214,13 @@ func TestProvidersHandlerListProviderModelsMiniMaxPrefersFlash(t *testing.T) {
 
 	result := providerModelsRequest(t, mux, provider.ID, token)
 	wantIDs := []string{
-		"MiniMax-M3.1-Flash", "MiniMax-M3",
+		"MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3",
+		"MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed",
 		"image-01", "MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2", "T2V-01-Director",
 		"music-2.5+", "music-2.5", "speech-02-hd", "speech-02-turbo",
 	}
 	if len(result.Models) != len(wantIDs) {
-		t.Fatalf("models = %#v, want current text models and unchanged media", result.Models)
+		t.Fatalf("models = %#v, want current text and media models", result.Models)
 	}
 	for i, want := range wantIDs {
 		if result.Models[i].ID != want {
@@ -229,6 +231,11 @@ func TestProvidersHandlerListProviderModelsMiniMaxPrefersFlash(t *testing.T) {
 	if capability == nil || capability.DefaultEffort != "max" || !capability.Supports("max") || capability.Supports("none") {
 		t.Fatalf("Flash reasoning capability = %#v", capability)
 	}
+	m4 := result.Models[1].Reasoning
+	if m4 == nil || !slices.Equal(m4.Levels, []string{"low", "medium", "high", "xhigh", "max"}) || m4.DefaultEffort != "max" {
+		t.Fatalf("M4 reasoning capability = %#v", m4)
+	}
+
 }
 
 func TestProvidersHandlerListProviderModelsZaiUsesLocalCatalog(t *testing.T) {
