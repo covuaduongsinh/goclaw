@@ -211,3 +211,23 @@ func TestParseBlocked(t *testing.T) {
 		t.Error("bad input must yield nil")
 	}
 }
+
+func TestUntargetableMembersNeverReceiveDerivedHandoffs(t *testing.T) {
+	ms := duongSinh()
+	for i := range ms {
+		if ms[i].ID == "qa" {
+			ms[i].Untargetable = true
+		}
+	}
+	r := NewResolver(ms, Policy{Reach: ReachChiefs})
+	if ok, wall := r.Check("dev", "qa"); ok || wall != WallNotTargetable {
+		t.Errorf("dev->qa = (%v,%q), want not-targetable", ok, wall)
+	}
+	if !r.Allows("qa", "dev") {
+		t.Error("an untargetable member may still hand work out")
+	}
+	// qa had 5 inbound edges: 4 department peers + its COS.
+	if got := len(r.Edges()); got != 90-5 {
+		t.Errorf("edges = %d, want %d", got, 90-5)
+	}
+}
