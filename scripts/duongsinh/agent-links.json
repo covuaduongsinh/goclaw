@@ -1,0 +1,71 @@
+{
+  "_ghi_chu": "Sơ đồ giao việc giữa các bot Dương Sinh. Sửa file này rồi chạy lại agent-links.mjs — script chỉ tạo link còn thiếu, không tạo trùng.",
+  "orchestrator": {
+    "key": "assistant",
+    "_ghi_chu": "COS tổng (MausBot). Giao việc xuống COS các phòng và cố vấn chiến lược. Nếu COS tổng là bot khác, đổi key ở đây."
+  },
+  "advisor": {
+    "key": "co-van-chien-luoc",
+    "description": "Cố vấn chiến lược của Thầy Tường: phân tích thị trường, đối thủ, mô hình doanh thu, kế hoạch kinh doanh, đánh giá lựa chọn chiến lược. Giao khi cần phân tích sâu hoặc ý kiến độc lập trước khi trình Thầy Tường quyết định."
+  },
+  "departments": [
+    {
+      "name": "Công nghệ",
+      "cos": {
+        "key": "cos-cong-nghe",
+        "description": "COS phòng Công nghệ: nhận mọi việc về website, app, hệ thống, dữ liệu, tự động hóa; tự phân việc cho UX, vận hành hệ thống, kiểm thử, khảo sát đặc tả và báo kết quả về."
+      },
+      "staff": [
+        { "key": "ux-thiet-ke-giao-dien", "description": "UX/UI: thiết kế giao diện, luồng người dùng, mockup web/app theo nhận diện Dương Sinh (#2B3990, Roboto)." },
+        { "key": "ops-van-hanh-he-thong", "description": "Vận hành hệ thống: server, deploy, backup, giám sát, xử lý sự cố hạ tầng." },
+        { "key": "qa-kiem-thu", "description": "Kiểm thử: viết kịch bản test, kiểm tra lỗi, nghiệm thu tính năng trước khi phát hành." },
+        { "key": "re-khao-sat-dac-ta", "description": "Khảo sát yêu cầu và viết đặc tả: làm rõ nhu cầu người dùng, viết tài liệu đặc tả cho lập trình viên." }
+      ]
+    },
+    {
+      "name": "Marketing & Sự kiện",
+      "cos": {
+        "key": "otto-cos-marketing-sukien",
+        "description": "COS phòng Marketing & Sự kiện: nhận việc truyền thông, quảng bá, tổ chức sự kiện/giải đấu; tự phân việc cho marketing số, thiết kế nội dung, tổ chức giải và báo kết quả về."
+      },
+      "staff": [
+        { "key": "marketing-so", "description": "Marketing số: kế hoạch và chạy kênh Facebook, TikTok, website, quảng cáo, đo hiệu quả chiến dịch." },
+        { "key": "thiet-ke-noi-dung", "description": "Thiết kế nội dung: bài đăng, caption, kịch bản video, ấn phẩm, banner, poster đúng giọng văn thương hiệu." },
+        { "key": "vui-to-chuc-giai", "description": "Tổ chức giải đấu cờ vua: điều lệ, đăng ký, xếp lịch, phân công trọng tài, hậu cần ngày thi đấu." }
+      ]
+    },
+    {
+      "name": "Vận hành",
+      "cos": {
+        "key": "cos-van-hanh",
+        "description": "COS phòng Vận hành: nhận việc vận hành CLB và cơ sở, chăm sóc phụ huynh, triển khai dự án cơ sở; tự phân việc cho nhân viên phòng và báo kết quả về."
+      },
+      "staff": [
+        { "key": "du-an-co-so-thanh-cong", "description": "Dự án cơ sở thành công: mở và phát triển cơ sở/CLB mới, theo dõi chỉ số để cơ sở vận hành ổn định." },
+        { "key": "cskh", "description": "Chăm sóc khách hàng: trả lời phụ huynh, học viên, xử lý phản hồi, nhắc lịch, theo dõi mức độ hài lòng." }
+      ]
+    },
+    {
+      "name": "Xuất bản",
+      "cos": {
+        "key": "cos-xuat-ban",
+        "description": "COS phòng Xuất bản: nhận việc về sách cờ vua, giáo trình, hiệu sách; tự phân việc cho biên tập sách và kinh doanh hiệu sách rồi báo kết quả về."
+      },
+      "staff": [
+        { "key": "bien-tap-sach", "description": "Biên tập sách: Việt hóa, biên tập, hiệu đính bản thảo, chuẩn hóa cấu trúc bài giảng và format sách." },
+        { "key": "kinh-doanh-hieu-sach", "description": "Kinh doanh hiệu sách: nhập hàng, tồn kho, giá bán, khuyến mãi, doanh số sách và dụng cụ cờ vua." }
+      ]
+    },
+    {
+      "name": "Đào tạo",
+      "cos": {
+        "key": "cos-dao-tao",
+        "description": "COS phòng Đào tạo: nhận việc về chương trình, giáo án, dữ liệu học viên; tự phân việc cho dữ liệu đào tạo và soạn tài liệu học tập, báo kết quả về. Người duyệt phòng này là cô Nguyễn Minh Trúc."
+      },
+      "staff": [
+        { "key": "du-lieu-dao-tao-larkbase", "description": "Dữ liệu đào tạo trên Larkbase: học viên, lớp học, điểm danh, kết quả, báo cáo tiến độ theo lộ trình 6 cấp." },
+        { "key": "soan-tai-lieu-hoc-tap", "description": "Soạn tài liệu học tập: giáo án, bài giảng, worksheet, bài tập chiến thuật theo lộ trình Tốt → Mã → Tượng → Xe → Hậu → Vua." }
+      ]
+    }
+  ]
+}
