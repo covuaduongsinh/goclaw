@@ -137,6 +137,10 @@ const (
 	MsgNoUpdatesProvided  = "error.no_updates_provided"  // "no updates provided"
 	MsgInvalidLinkStatus  = "error.invalid_link_status"  // "status must be active or disabled"
 
+	// --- Departments ---
+	MsgDepartmentsNotConfigured = "error.departments_not_configured" // "departments not configured"
+	MsgInvalidReach             = "error.invalid_department_reach"   // "reach must be open, chiefs, or closed"
+
 	// --- Teams ---
 	MsgTeamsNotConfigured   = "error.teams_not_configured"    // "teams not configured"
 	MsgAgentIsTeamLead      = "error.agent_is_team_lead"      // "agent is already the team lead"

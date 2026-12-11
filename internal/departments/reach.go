@@ -48,6 +48,7 @@ type Wall string
 const (
 	WallNone              Wall = ""
 	WallNoDepartment      Wall = "no-department"
+	WallNotTargetable     Wall = "not-targetable"
 	WallBlocked           Wall = "blocked"
 	WallClosed            Wall = "closed"
 	WallThroughOwnChief   Wall = "through-own-chief"
@@ -70,6 +71,9 @@ type Member struct {
 	Department string
 	IsChief    bool
 	Managed    []string // extra departments this Chief is in charge of
+	// Untargetable members may hand work out but never receive derived hand-offs
+	// (open agents: explicit links to them are rejected for the same reason).
+	Untargetable bool
 }
 
 // Edge is one derived "From may delegate to To" relation.
@@ -182,6 +186,9 @@ func (r *Resolver) check(from, to *Member) (bool, Wall) {
 	mine, theirs := from.Department, to.Department
 	if mine == "" || theirs == "" {
 		return false, WallNoDepartment
+	}
+	if to.Untargetable {
+		return false, WallNotTargetable
 	}
 	if mine == theirs {
 		return true, WallNone

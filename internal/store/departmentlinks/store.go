@@ -106,35 +106,20 @@ func (s *Store) load(tenantID uuid.UUID) (*snapshot, error) {
 	if err != nil {
 		return nil, fmt.Errorf("departments: list agents: %w", err)
 	}
-	policy := departments.Policy{Reach: departments.DefaultReach}
-	if s.configs != nil {
-		if v, err := s.configs.Get(ctx, departments.ConfigKeyReach); err == nil {
-			if r := departments.Reach(strings.TrimSpace(v)); r.Valid() {
-				policy.Reach = r
-			}
-		} else if !errors.Is(err, store.ErrSystemConfigNotFound) {
-			slog.Warn("departments: read reach policy", "error", err)
-		}
-		if v, err := s.configs.Get(ctx, departments.ConfigKeyBlocked); err == nil {
-			policy.Blocked = departments.ParseBlocked(v)
-		}
-	}
+	policy := LoadPolicy(ctx, s.configs)
 	sn := &snapshot{at: time.Now(), agents: make(map[string]store.AgentData, len(list))}
-	members := make([]departments.Member, 0, len(list))
+	members := MembersFromAgents(list)
 	for _, a := range list {
 		if a.Status != statusActive {
 			continue
 		}
-		as := departments.ParseAssignment(a.OtherConfig)
-		if as.Department != "" {
+		sn.agents[a.ID.String()] = a
+	}
+	for _, m := range members {
+		if m.Department != "" {
 			sn.inUse = true
+			break
 		}
-		id := a.ID.String()
-		sn.agents[id] = a
-		members = append(members, departments.Member{
-			ID: id, Key: a.AgentKey,
-			Department: as.Department, IsChief: as.IsChief, Managed: as.Managed,
-		})
 	}
 	sn.resolver = departments.NewResolver(members, policy)
 
@@ -337,4 +322,42 @@ func (s *Store) HandoffHint(ctx context.Context, fromAgentID, toAgentID uuid.UUI
 		keys = append(keys, h.Key)
 	}
 	return msg + " Delegate to " + strings.Join(keys, " or ") + " instead; they can pass the work on."
+}
+
+// LoadPolicy reads the tenant's department policy from system_configs (falls back
+// to DefaultReach). configs may be nil.
+func LoadPolicy(ctx context.Context, configs store.SystemConfigStore) departments.Policy {
+	policy := departments.Policy{Reach: departments.DefaultReach}
+	if configs == nil {
+		return policy
+	}
+	if v, err := configs.Get(ctx, departments.ConfigKeyReach); err == nil {
+		if r := departments.Reach(strings.TrimSpace(v)); r.Valid() {
+			policy.Reach = r
+		}
+	} else if !errors.Is(err, store.ErrSystemConfigNotFound) {
+		slog.Warn("departments: read reach policy", "error", err)
+	}
+	if v, err := configs.Get(ctx, departments.ConfigKeyBlocked); err == nil {
+		policy.Blocked = departments.ParseBlocked(v)
+	}
+	return policy
+}
+
+// MembersFromAgents converts active agents into resolver members (inactive agents
+// are skipped; open agents are marked untargetable).
+func MembersFromAgents(list []store.AgentData) []departments.Member {
+	members := make([]departments.Member, 0, len(list))
+	for _, a := range list {
+		if a.Status != statusActive {
+			continue
+		}
+		as := departments.ParseAssignment(a.OtherConfig)
+		members = append(members, departments.Member{
+			ID: a.ID.String(), Key: a.AgentKey,
+			Department: as.Department, IsChief: as.IsChief, Managed: as.Managed,
+			Untargetable: a.AgentType == store.AgentTypeOpen,
+		})
+	}
+	return members
 }

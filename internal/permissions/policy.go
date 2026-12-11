@@ -270,6 +270,8 @@ func isAdminMethod(method string) bool {
 		protocol.MethodAgentsLinksCreate,
 		protocol.MethodAgentsLinksUpdate,
 		protocol.MethodAgentsLinksDelete,
+		protocol.MethodDepartmentsAssign,
+		protocol.MethodDepartmentsPolicySet,
 
 		// Channels.
 		protocol.MethodChannelsToggle,
@@ -423,6 +425,7 @@ func isReadMethod(method string) bool {
 		protocol.MethodAgentsFileList,
 		protocol.MethodAgentsFileGet,
 		protocol.MethodAgentsLinksList,
+		protocol.MethodDepartmentsMap,
 
 		// Sessions read
 		protocol.MethodSessionsList,

@@ -188,6 +188,14 @@ func wireChannelRPCMethods(server *gateway.Server, pgStores *store.Stores, chann
 		methods.NewAgentLinksMethods(pgStores.AgentLinks, pgStores.Agents, agentRouter, msgBus, msgBus).Register(server.Router())
 	}
 
+	// Register departments WS RPC methods (department + Chief delegation reach)
+	if pgStores.AgentLinks != nil && pgStores.Agents != nil {
+		methods.NewDepartmentsMethods(
+			methods.NewDepartmentsService(pgStores.Agents, pgStores.AgentLinks, pgStores.SystemConfigs, agentRouter, msgBus),
+			msgBus,
+		).Register(server.Router())
+	}
+
 	// Register agent teams WS RPC methods
 	if pgStores.Teams != nil {
 		methods.NewTeamsMethods(pgStores.Teams, pgStores.Agents, pgStores.AgentLinks, agentRouter, msgBus, msgBus, dataDir).Register(server.Router())

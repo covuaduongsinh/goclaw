@@ -127,12 +127,14 @@ func init() {
 		MsgNotImplemented: "%s 尚未实现",
 
 		// Agent links
-		MsgLinksNotConfigured: "Agent链接未配置",
-		MsgInvalidDirection:   "方向必须是 outbound、inbound 或 bidirectional",
-		MsgSourceTargetSame:   "源和目标必须是不同的Agent",
-		MsgCannotDelegateOpen: "无法委派给开放型Agent — 只有预定义Agent才能作为委派目标",
-		MsgNoUpdatesProvided:  "未提供更新内容",
-		MsgInvalidLinkStatus:  "状态必须是 active 或 disabled",
+		MsgLinksNotConfigured:       "Agent链接未配置",
+		MsgInvalidDirection:         "方向必须是 outbound、inbound 或 bidirectional",
+		MsgSourceTargetSame:         "源和目标必须是不同的Agent",
+		MsgCannotDelegateOpen:       "无法委派给开放型Agent — 只有预定义Agent才能作为委派目标",
+		MsgNoUpdatesProvided:        "未提供更新内容",
+		MsgInvalidLinkStatus:        "状态必须是 active 或 disabled",
+		MsgDepartmentsNotConfigured: "部门功能未配置",
+		MsgInvalidReach:             "协作范围必须是 open、chiefs 或 closed",
 
 		// Teams
 		MsgTeamsNotConfigured:   "团队未配置",

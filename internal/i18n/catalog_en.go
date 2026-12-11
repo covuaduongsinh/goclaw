@@ -127,12 +127,14 @@ func init() {
 		MsgNotImplemented: "%s not yet implemented",
 
 		// Agent links
-		MsgLinksNotConfigured: "agent links not configured",
-		MsgInvalidDirection:   "direction must be outbound, inbound, or bidirectional",
-		MsgSourceTargetSame:   "source and target must be different agents",
-		MsgCannotDelegateOpen: "cannot delegate to open agents — only predefined agents can be delegation targets",
-		MsgNoUpdatesProvided:  "no updates provided",
-		MsgInvalidLinkStatus:  "status must be active or disabled",
+		MsgLinksNotConfigured:       "agent links not configured",
+		MsgInvalidDirection:         "direction must be outbound, inbound, or bidirectional",
+		MsgSourceTargetSame:         "source and target must be different agents",
+		MsgCannotDelegateOpen:       "cannot delegate to open agents — only predefined agents can be delegation targets",
+		MsgNoUpdatesProvided:        "no updates provided",
+		MsgInvalidLinkStatus:        "status must be active or disabled",
+		MsgDepartmentsNotConfigured: "departments not configured",
+		MsgInvalidReach:             "reach must be open, chiefs, or closed",
 
 		// Teams
 		MsgTeamsNotConfigured:   "teams not configured",
