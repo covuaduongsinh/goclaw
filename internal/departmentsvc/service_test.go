@@ -1,4 +1,4 @@
-package methods
+package departmentsvc
 
 import (
 	"context"
@@ -64,7 +64,7 @@ func (c *deptConfigs) Get(_ context.Context, k string) (string, error) {
 func (c *deptConfigs) Set(_ context.Context, k, v string) error { c.m[k] = v; return nil }
 func (c *deptConfigs) Delete(_ context.Context, k string) error { delete(c.m, k); return nil }
 
-func newDeptSvc() (*DepartmentsService, *deptAgentStore, *deptConfigs) {
+func newDeptSvc() (*Service, *deptAgentStore, *deptConfigs) {
 	as := &deptAgentStore{agents: map[string]*store.AgentData{}}
 	for _, k := range []string{"cos-tong", "cos-cn", "dev", "qa", "assistant"} {
 		as.agents[k] = &store.AgentData{
@@ -73,13 +73,13 @@ func newDeptSvc() (*DepartmentsService, *deptAgentStore, *deptConfigs) {
 		}
 	}
 	cfg := &deptConfigs{m: map[string]string{}}
-	return NewDepartmentsService(as, nil, cfg, nil, nil), as, cfg
+	return New(as, nil, cfg, nil, nil), as, cfg
 }
 
 func TestDepartmentsAssignAndMap(t *testing.T) {
 	svc, as, _ := newDeptSvc()
 	ctx := context.Background()
-	res, err := svc.Assign(ctx, DepartmentsAssignParams{Assignments: []DepartmentAssignment{
+	res, err := svc.Assign(ctx, AssignParams{Assignments: []Assignment{
 		{Agent: "cos-tong", Department: "Ban", IsChief: true},
 		{Agent: "cos-cn", Department: "CN", IsChief: true},
 		{Agent: "dev", Department: "CN"},
@@ -105,7 +105,7 @@ func TestDepartmentsAssignAndMap(t *testing.T) {
 	}
 	// Idempotent: second identical apply writes nothing.
 	before := as.writes
-	if r, err := svc.Assign(ctx, DepartmentsAssignParams{Assignments: []DepartmentAssignment{
+	if r, err := svc.Assign(ctx, AssignParams{Assignments: []Assignment{
 		{Agent: "cos-tong", Department: "Ban", IsChief: true},
 		{Agent: "cos-cn", Department: "CN", IsChief: true},
 		{Agent: "dev", Department: "CN"},
@@ -118,10 +118,10 @@ func TestDepartmentsAssignAndMap(t *testing.T) {
 func TestDepartmentsReplaceClearsOthers(t *testing.T) {
 	svc, as, _ := newDeptSvc()
 	ctx := context.Background()
-	_, _ = svc.Assign(ctx, DepartmentsAssignParams{Assignments: []DepartmentAssignment{
+	_, _ = svc.Assign(ctx, AssignParams{Assignments: []Assignment{
 		{Agent: "dev", Department: "CN"}, {Agent: "qa", Department: "CN"},
 	}})
-	res, err := svc.Assign(ctx, DepartmentsAssignParams{Replace: true, Assignments: []DepartmentAssignment{
+	res, err := svc.Assign(ctx, AssignParams{Replace: true, Assignments: []Assignment{
 		{Agent: "dev", Department: "CN"},
 	}})
 	if err != nil {
@@ -140,15 +140,15 @@ func TestDepartmentsReplaceClearsOthers(t *testing.T) {
 func TestDepartmentsAssignValidationWritesNothing(t *testing.T) {
 	svc, as, _ := newDeptSvc()
 	ctx := context.Background()
-	cases := []DepartmentsAssignParams{
-		{Assignments: []DepartmentAssignment{{Agent: "dev", Department: "CN"}, {Agent: "ghost", Department: "CN"}}},
-		{Assignments: []DepartmentAssignment{{Agent: "dev", Department: "CN"}, {Agent: "dev", Department: "X"}}},
-		{Assignments: []DepartmentAssignment{{Agent: "dev", IsChief: true}}},
-		{Assignments: []DepartmentAssignment{{Agent: ""}}},
+	cases := []AssignParams{
+		{Assignments: []Assignment{{Agent: "dev", Department: "CN"}, {Agent: "ghost", Department: "CN"}}},
+		{Assignments: []Assignment{{Agent: "dev", Department: "CN"}, {Agent: "dev", Department: "X"}}},
+		{Assignments: []Assignment{{Agent: "dev", IsChief: true}}},
+		{Assignments: []Assignment{{Agent: ""}}},
 	}
 	for i, c := range cases {
 		_, err := svc.Assign(ctx, c)
-		if err == nil || !IsDepartmentsInputError(err) {
+		if err == nil || !IsInputError(err) {
 			t.Errorf("case %d: want input error, got %v", i, err)
 		}
 	}
@@ -157,17 +157,17 @@ func TestDepartmentsAssignValidationWritesNothing(t *testing.T) {
 	}
 }
 
-func TestDepartmentsPolicy(t *testing.T) {
+func TestPolicy(t *testing.T) {
 	svc, _, cfg := newDeptSvc()
 	ctx := context.Background()
-	if err := svc.SetPolicy(ctx, DepartmentsPolicy{Reach: "closed", Blocked: [][2]string{{"A", "B"}}}); err != nil {
+	if err := svc.SetPolicy(ctx, Policy{Reach: "closed", Blocked: [][2]string{{"A", "B"}}}); err != nil {
 		t.Fatal(err)
 	}
 	m, _ := svc.Map(ctx)
 	if m.Policy.Reach != "closed" || len(m.Policy.Blocked) != 1 {
 		t.Errorf("policy = %+v", m.Policy)
 	}
-	if err := svc.SetPolicy(ctx, DepartmentsPolicy{}); err != nil || len(cfg.m) != 0 {
+	if err := svc.SetPolicy(ctx, Policy{}); err != nil || len(cfg.m) != 0 {
 		t.Errorf("empty policy must reset: %v %v", err, cfg.m)
 	}
 	m, _ = svc.Map(ctx)

@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"github.com/nextlevelbuilder/goclaw/internal/departmentsvc"
 	"log/slog"
 	"strings"
 
@@ -191,7 +192,7 @@ func wireChannelRPCMethods(server *gateway.Server, pgStores *store.Stores, chann
 	// Register departments WS RPC methods (department + Chief delegation reach)
 	if pgStores.AgentLinks != nil && pgStores.Agents != nil {
 		methods.NewDepartmentsMethods(
-			methods.NewDepartmentsService(pgStores.Agents, pgStores.AgentLinks, pgStores.SystemConfigs, agentRouter, msgBus),
+			departmentsvc.New(pgStores.Agents, pgStores.AgentLinks, pgStores.SystemConfigs, agentRouter, msgBus),
 			msgBus,
 		).Register(server.Router())
 	}

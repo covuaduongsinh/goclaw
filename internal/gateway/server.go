@@ -854,6 +854,11 @@ func (s *Server) SetOrchestrationHandler(h *httpapi.OrchestrationHandler) {
 	s.handlers = append(s.handlers, h)
 }
 
+// SetDepartmentsHandler sets the departments (delegation reach) handler.
+func (s *Server) SetDepartmentsHandler(h *httpapi.DepartmentsHandler) {
+	s.handlers = append(s.handlers, h)
+}
+
 // SetV3FlagsHandler sets the per-agent v3 feature flag handler.
 func (s *Server) SetV3FlagsHandler(h *httpapi.V3FlagsHandler) { s.handlers = append(s.handlers, h) }
 

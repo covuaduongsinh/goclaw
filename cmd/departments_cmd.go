@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nextlevelbuilder/goclaw/internal/departments"
-	"github.com/nextlevelbuilder/goclaw/internal/gateway/methods"
+	"github.com/nextlevelbuilder/goclaw/internal/departmentsvc"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
 
@@ -26,7 +26,7 @@ import (
 // Every listed agent (key or UUID) joins the department; Chiefs also get the Chief flag
 // and may manage extra departments. Agents not listed are untouched unless --replace.
 type departmentsFile struct {
-	Policy      *methods.DepartmentsPolicy `json:"policy,omitempty"`
+	Policy      *departmentsvc.Policy `json:"policy,omitempty"`
 	Departments []struct {
 		Name    string   `json:"name"`
 		Chiefs  []string `json:"chiefs"`
@@ -36,8 +36,8 @@ type departmentsFile struct {
 }
 
 // departmentsFileToParams converts the friendly file into a departments.assign request.
-func departmentsFileToParams(f departmentsFile, replace bool) (methods.DepartmentsAssignParams, error) {
-	p := methods.DepartmentsAssignParams{Replace: replace, Policy: f.Policy}
+func departmentsFileToParams(f departmentsFile, replace bool) (departmentsvc.AssignParams, error) {
+	p := departmentsvc.AssignParams{Replace: replace, Policy: f.Policy}
 	seen := map[string]string{}
 	add := func(agent, dept string, chief bool, managed []string) error {
 		agent = strings.TrimSpace(agent)
@@ -48,7 +48,7 @@ func departmentsFileToParams(f departmentsFile, replace bool) (methods.Departmen
 			return fmt.Errorf("agent %q listed in both %q and %q (an agent belongs to one department)", agent, prev, dept)
 		}
 		seen[agent] = dept
-		p.Assignments = append(p.Assignments, methods.DepartmentAssignment{
+		p.Assignments = append(p.Assignments, departmentsvc.Assignment{
 			Agent: agent, Department: dept, IsChief: chief, ManagedDepartments: managed,
 		})
 		return nil
@@ -132,14 +132,14 @@ func departmentsListCmd() *cobra.Command {
 				fmt.Println(string(payload))
 				return
 			}
-			var m methods.DepartmentsMapResult
+			var m departmentsvc.MapResult
 			deptExitOnErr(json.Unmarshal(payload, &m))
 			printDepartmentsMap(&m)
 		},
 	}
 }
 
-func printDepartmentsMap(m *methods.DepartmentsMapResult) {
+func printDepartmentsMap(m *departmentsvc.MapResult) {
 	fmt.Printf("Policy: %s   Derived edges: %d\n\n", m.Policy.Reach, m.EdgeCount)
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	fmt.Fprintln(w, "DEPARTMENT\tAGENT\tROLE")
@@ -191,7 +191,7 @@ func departmentsApplyCmd() *cobra.Command {
 			}
 			payload, err := departmentsRPC(protocol.MethodDepartmentsAssign, params)
 			deptExitOnErr(err)
-			var res methods.AssignResult
+			var res departmentsvc.AssignResult
 			deptExitOnErr(json.Unmarshal(payload, &res))
 			fmt.Printf("Updated %d agent(s), cleared %d. Derived edges: %d (policy: %s)\n",
 				res.Updated, res.Cleared, res.Map.EdgeCount, res.Map.Policy.Reach)
@@ -214,7 +214,7 @@ func departmentsPolicyCmd() *cobra.Command {
 				fmt.Fprintln(os.Stderr, "Error: policy must be open, chiefs or closed")
 				os.Exit(1)
 			}
-			_, err := departmentsRPC(protocol.MethodDepartmentsPolicySet, methods.DepartmentsPolicy{Reach: args[0]})
+			_, err := departmentsRPC(protocol.MethodDepartmentsPolicySet, departmentsvc.Policy{Reach: args[0]})
 			deptExitOnErr(err)
 			fmt.Println("Policy set to", args[0])
 		},
