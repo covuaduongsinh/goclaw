@@ -390,6 +390,7 @@
   },
   "tabs": {
     "teams": "Agent Teams",
+    "departments": "Departments",
     "board": "Board",
     "links": "Agent Links",
     "settings": "Settings"
@@ -423,5 +424,42 @@
     "updated": "Link updated",
     "updateFailed": "Failed to update link",
     "sameAgentError": "Source and target must be different agents."
+  },
+  "departments": {
+    "title": "Departments",
+    "summary": "Coordination: {{reach}} · {{count}} derived delegation paths",
+    "coordination": "Coordination between departments",
+    "empty": "No departments yet. Give an agent a department (and mark one as Chief) and delegation paths are derived automatically.",
+    "unassigned": "No department",
+    "unassignedHint": "These agents only delegate through explicit agent links.",
+    "chief": "Chief",
+    "edit": "Edit",
+    "loadFailed": "Failed to load departments",
+    "saved": "Departments saved",
+    "saveFailed": "Failed to save departments",
+    "policy": {
+      "title": "Coordination between departments",
+      "description": "How agents in different departments may hand work to each other. Agents without a department only use explicit agent links.",
+      "open": "All agents",
+      "openHint": "Any agent with a department can delegate to any other.",
+      "chiefs": "Only through Chiefs",
+      "chiefsHint": "Cross-department work goes through Chiefs; inside a department everyone works together.",
+      "closed": "Not at all",
+      "closedHint": "Departments work on their own. A Chief can still reach the departments they are in charge of."
+    },
+    "assign": {
+      "description": "Pick a department. A Chief leads its department and is the contact point for other departments.",
+      "department": "Department",
+      "departmentPlaceholder": "e.g. Engineering",
+      "departmentHint": "Type a new name or pick an existing one. Leave empty to remove the agent from departments.",
+      "chief": "Chief of the department",
+      "chiefHint": "Receives cross-department work for this department.",
+      "managed": "Also in charge of",
+      "managedPlaceholder": "Marketing, Operations",
+      "managedHint": "Comma-separated departments this Chief also leads (e.g. an executive Chief of Staff).",
+      "openWarning": "This is an open agent: it can delegate to others but cannot receive derived delegations (open agents have no shared context).",
+      "canDelegateTo": "Can currently delegate to",
+      "none": "nobody"
+    }
   }
 }

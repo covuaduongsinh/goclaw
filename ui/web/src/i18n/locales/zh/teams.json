@@ -390,6 +390,7 @@
   },
   "tabs": {
     "teams": "Agent Team",
+    "departments": "部门",
     "board": "看板",
     "links": "Agent链接",
     "settings": "设置"
@@ -423,5 +424,42 @@
     "updated": "链接已更新",
     "updateFailed": "更新链接失败",
     "sameAgentError": "源Agent和目标Agent必须不同。"
+  },
+  "departments": {
+    "title": "部门",
+    "summary": "协作范围：{{reach}} · 已推导 {{count}} 条委派路径",
+    "coordination": "部门间协作",
+    "empty": "还没有部门。为 Agent 指定部门并设置一名负责人（Chief），委派路径将自动推导。",
+    "unassigned": "未分配部门",
+    "unassignedHint": "这些 Agent 只能通过显式的 Agent 链接委派任务。",
+    "chief": "负责人",
+    "edit": "编辑",
+    "loadFailed": "加载部门失败",
+    "saved": "部门已保存",
+    "saveFailed": "保存部门失败",
+    "policy": {
+      "title": "部门间协作",
+      "description": "不同部门的 Agent 如何互相委派任务。没有部门的 Agent 只使用显式的 Agent 链接。",
+      "open": "所有 Agent",
+      "openHint": "任何已分配部门的 Agent 都可以委派给其他 Agent。",
+      "chiefs": "仅通过负责人",
+      "chiefsHint": "跨部门工作经由负责人；同一部门内可自由协作。",
+      "closed": "不协作",
+      "closedHint": "各部门独立工作。负责人仍可联系其负责的部门。"
+    },
+    "assign": {
+      "description": "选择部门。负责人（Chief）带领本部门，并作为其他部门的对接人。",
+      "department": "部门",
+      "departmentPlaceholder": "例如：技术部",
+      "departmentHint": "输入新名称或选择已有部门。留空则将 Agent 移出部门。",
+      "chief": "部门负责人",
+      "chiefHint": "接收来自其他部门的工作。",
+      "managed": "同时负责",
+      "managedPlaceholder": "市场部, 运营部",
+      "managedHint": "该负责人还负责的其他部门，用逗号分隔（如总参谋长）。",
+      "openWarning": "这是 open 类型的 Agent：可以向外委派，但不能接收由部门推导出的委派（open Agent 没有共享上下文）。",
+      "canDelegateTo": "当前可委派给",
+      "none": "无"
+    }
   }
 }
