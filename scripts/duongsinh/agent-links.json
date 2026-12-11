@@ -3,6 +3,7 @@
     "Sơ đồ giao việc của đội bot Dương Sinh, dựng từ dữ liệu MausBot (21 bot + RE) và nhật ký giao tiếp thực tế giữa các bot.",
     "Mỗi link là MỘT CHIỀU (nguồn giao việc cho đích). Mô tả link = vai trò của bot ĐÍCH: nó được chèn vào prompt của bot nguồn để biết khi nào nên giao cho ai.",
     "Cố vấn chiến lược (co-van-chien-luoc) đứng độc lập và assistant chỉ là trợ lý của Thầy Tường: cả hai cố ý KHÔNG có link nào, nên không có trong file này.",
+    "Mô hình tương đương 'Only through Chiefs' của MausBot (Coordination): trong phòng ai cũng giao được cho nhau, liên phòng chỉ qua COS. Chế độ 'All bots' hiện tại của MausBot sẽ cần ~420 link nên không dùng.",
     "Sửa file rồi chạy lại agent-links.mjs: script chỉ tạo link còn thiếu. Thêm --sync-descriptions để cập nhật mô tả của link đã có."
   ],
   "orchestrator": {
@@ -11,7 +12,7 @@
     "nameMatch": "COS tổng"
   },
   "tiers": {
-    "_ghi_chu": "Bật/tắt từng nhóm link. down = giao việc xuống; up = báo cáo/xin duyệt lên; lateral = COS phòng giao nhau; peers = đồng nghiệp cùng phòng.",
+    "_ghi_chu": "Bật/tắt từng nhóm link. down = giao việc xuống; up = báo cáo/xin duyệt lên; lateral = COS ↔ COS (liên phòng chỉ qua các COS); peers = nhân viên cùng phòng giao nhau.",
     "down": true,
     "up": true,
     "lateral": true,
@@ -84,17 +85,6 @@
         "du-lieu-dao-tao-larkbase",
         "soan-tai-lieu-hoc-tap"
       ]
-    }
-  ],
-  "peers": [
-    {
-      "from": "lap-trinh-vien",
-      "to": "qa-kiem-thu",
-      "_ghi_chu": "Dev giao QA kiểm thử (27 lượt trong nhật ký)"
-    },
-    {
-      "from": "ops-van-hanh-he-thong",
-      "to": "qa-kiem-thu"
     }
   ]
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Tạo quan hệ giao việc (agent links) giữa các bot Dương Sinh theo agent-links.json.
 //
-//   Thầy Tường ─► COS tổng ◄─► COS 5 phòng ◄─► nhân viên phòng   (COS ◄─► COS: giao nhau; Dev ─► QA, Ops ─► QA)
+//   COS tổng ◄─► COS 5 phòng ◄─► nhân viên phòng; nhân viên cùng phòng giao nhau; liên phòng chỉ qua các COS
+//   (tương đương chế độ "Only through Chiefs" của MausBot).
 //   Cố vấn chiến lược và assistant (trợ lý của Thầy Tường) đứng ngoài sơ đồ, không có link.
 //
 // Gọi WebSocket RPC `agents.links.*` của GoClaw (không có CLI/HTTP tương đương).
@@ -82,8 +83,8 @@ export function buildLinks(cfg, orch) {
   if (t.lateral) {
     for (const a of cosKeys) for (const b of cosKeys) add("lateral", a, b);
   }
-  if (t.peers) {
-    for (const p of cfg.peers ?? []) add("peers", p.from, p.to);
+  if (t.peers) { // nhân viên cùng phòng giao nhau (kiểu "Only through Chiefs" của MausBot)
+    for (const d of cfg.departments) for (const a of d.staff) for (const b of d.staff) add("peers", a, b);
   }
   return out;
 }
