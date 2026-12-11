@@ -157,21 +157,47 @@ func TestDepartmentsAssignValidationWritesNothing(t *testing.T) {
 	}
 }
 
-func TestPolicy(t *testing.T) {
+func TestDepartmentsPolicyOmittedFieldsAreKept(t *testing.T) {
 	svc, _, cfg := newDeptSvc()
 	ctx := context.Background()
 	if err := svc.SetPolicy(ctx, Policy{Reach: "closed", Blocked: [][2]string{{"A", "B"}}}); err != nil {
 		t.Fatal(err)
 	}
-	m, _ := svc.Map(ctx)
-	if m.Policy.Reach != "closed" || len(m.Policy.Blocked) != 1 {
-		t.Errorf("policy = %+v", m.Policy)
+	// Changing only the reach (what the UI and CLI send) must keep the blocked list.
+	if err := svc.SetPolicy(ctx, Policy{Reach: "open"}); err != nil {
+		t.Fatal(err)
 	}
-	if err := svc.SetPolicy(ctx, Policy{}); err != nil || len(cfg.m) != 0 {
-		t.Errorf("empty policy must reset: %v %v", err, cfg.m)
+	m, _ := svc.Map(ctx)
+	if m.Policy.Reach != "open" || len(m.Policy.Blocked) != 1 {
+		t.Fatalf("policy = %+v", m.Policy)
+	}
+	// Changing only blocked keeps the reach; an explicit empty list clears it.
+	if err := svc.SetPolicy(ctx, Policy{Blocked: [][2]string{}}); err != nil {
+		t.Fatal(err)
 	}
 	m, _ = svc.Map(ctx)
-	if m.Policy.Reach != "chiefs" {
-		t.Errorf("default reach = %q", m.Policy.Reach)
+	if m.Policy.Reach != "open" || len(m.Policy.Blocked) != 0 || cfg.m["departments.blocked"] != "" {
+		t.Fatalf("policy = %+v cfg=%v", m.Policy, cfg.m)
+	}
+	if err := svc.SetPolicy(ctx, Policy{Reach: "bogus"}); !IsInputError(err) {
+		t.Errorf("bad reach must be an input error, got %v", err)
+	}
+	if err := svc.SetPolicy(ctx, Policy{Blocked: [][2]string{{"A", ""}}}); !IsInputError(err) {
+		t.Errorf("empty blocked name must be an input error, got %v", err)
+	}
+}
+
+func TestDepartmentsAssignRejectsOpenChiefAndOrphanManaged(t *testing.T) {
+	svc, as, _ := newDeptSvc()
+	as.agents["dev"].AgentType = store.AgentTypeOpen
+	ctx := context.Background()
+	if _, err := svc.Assign(ctx, AssignParams{Assignments: []Assignment{{Agent: "dev", Department: "CN", IsChief: true}}}); !IsInputError(err) {
+		t.Errorf("open Chief must be rejected, got %v", err)
+	}
+	if _, err := svc.Assign(ctx, AssignParams{Assignments: []Assignment{{Agent: "qa", Department: "CN", ManagedDepartments: []string{"X"}}}}); !IsInputError(err) {
+		t.Errorf("managed without Chief must be rejected, got %v", err)
+	}
+	if _, err := svc.Assign(ctx, AssignParams{Assignments: []Assignment{{Agent: "qa", Department: "CN"}}, Policy: &Policy{Reach: "bogus"}}); !IsInputError(err) || as.writes != 0 {
+		t.Errorf("bad policy must fail before any agent write (writes=%d): %v", as.writes, err)
 	}
 }

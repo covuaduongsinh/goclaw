@@ -52,9 +52,9 @@ flowchart TD
     READY --> USE["User messages lead agent"]
     USE --> LEAD_WORK["Lead orchestrates work<br/>using task board + delegation"]
 
-    MANAGE["Admin manages team"] --> ADD["Add member<br/>→ auto-link lead→member"]
-    MANAGE --> REMOVE["Remove member<br/>→ link remains (manual cleanup)"]
-    MANAGE --> DELETE["Delete team<br/>→ team_id cleared from links"]
+    MANAGE["Admin manages team"] --> ADD["Add member<br/>→ team membership only (no links)"]
+    MANAGE --> REMOVE["Remove member<br/>→ membership removed"]
+    MANAGE --> DELETE["Delete team"]
 ```
 
 ### Creation Process

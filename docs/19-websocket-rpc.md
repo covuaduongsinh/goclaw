@@ -228,8 +228,8 @@ Department + Chief model that derives delegation reach (see `docs/11-agent-teams
 | Method | Description |
 |--------|-------------|
 | `departments.map` | Departments (with Chiefs and members), unassigned agents, policy, derived edges (`{from,to}` by agent_key) |
-| `departments.assign` | `{assignments:[{agent,department,isChief,managedDepartments}], replace?, policy?}` — bulk, validated before any write, idempotent. `replace` clears agents not listed. Admin |
-| `departments.policy.set` | `{reach: "open"\|"chiefs"\|"closed", blocked?: [[from,to]]}` — empty `reach` resets to default (`chiefs`). Admin |
+| `departments.assign` | `{assignments:[{agent,department,isChief,managedDepartments}], replace?, policy?}` — bulk, validated before any write (no transaction: a storage failure part-way leaves earlier agents written), re-applying the same map writes nothing. `replace` clears agents not listed. Admin |
+| `departments.policy.set` | `{reach?: "open"\|"chiefs"\|"closed", blocked?: [[from,to]]}` — omitted fields are kept; `blocked: []` clears the list. Admin |
 
 ---
 

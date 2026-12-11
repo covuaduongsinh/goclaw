@@ -69,9 +69,13 @@ func (f *fakeAgents) GetByIDUnscoped(_ context.Context, id uuid.UUID) (*store.Ag
 type fakeConfigs struct {
 	store.SystemConfigStore
 	vals map[string]string
+	fail error
 }
 
 func (f *fakeConfigs) Get(_ context.Context, k string) (string, error) {
+	if f.fail != nil {
+		return "", f.fail
+	}
 	if v, ok := f.vals[k]; ok {
 		return v, nil
 	}
@@ -254,5 +258,21 @@ func TestSearchAppendsMatchingDerived(t *testing.T) {
 	got, _ = e.st.SearchDelegateTargetsByEmbedding(e.ctx, e.id("cos-cn"), []float32{1}, 2)
 	if len(got) != 2 {
 		t.Errorf("embedding fallback should fill up to limit, got %d", len(got))
+	}
+}
+
+func TestPolicyReadErrorFailsClosed(t *testing.T) {
+	e := setup(t, "open")
+	e.st.configs.(*fakeConfigs).fail = context.DeadlineExceeded
+	e.st.Invalidate(uuid.Nil)
+	if ok, _ := e.st.CanDelegate(e.ctx, e.id("dev"), e.id("cos-cn")); ok {
+		t.Error("an unreadable policy must drop derived reach, not loosen it")
+	}
+}
+
+func TestNoTenantContextIsDenied(t *testing.T) {
+	e := setup(t, "")
+	if ok, _ := e.st.CanDelegate(context.Background(), e.id("dev"), e.id("cos-cn")); ok {
+		t.Error("a context without tenant must be denied like the base store")
 	}
 }

@@ -19,7 +19,7 @@ import (
 type TeamsMethods struct {
 	teamStore   store.TeamStore
 	agentStore  store.AgentStore
-	linkStore   store.AgentLinkStore // for auto-creating bidirectional links
+	linkStore   store.AgentLinkStore // kept for link cleanup; teams do not create links
 	agentRouter *agent.Router        // for cache invalidation
 	msgBus      *bus.MessageBus      // for pub/sub cache invalidation
 	eventBus    bus.EventPublisher

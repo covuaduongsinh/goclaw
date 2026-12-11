@@ -328,7 +328,7 @@ flowchart TD
     W6["6. Memory Store Wiring<br/>Wire PGMemoryStore on memory_search + memory_get tools"] --> W7
     W7["7. Cache Invalidation Subscribers<br/>Subscribe to MessageBus events"] --> W8
     W8["8. Delegation Tools<br/>DelegateManager + agent links"] --> W9
-    W9["9. Team Tools<br/>team_tasks + team_message + team auto-linking"] --> W10
+    W9["9. Team Tools<br/>team_tasks + team_message"] --> W10
     W10["10. Team Mailbox<br/>team_message tool for peer communication"]
 ```
 

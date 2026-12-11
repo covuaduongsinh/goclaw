@@ -106,7 +106,10 @@ func (s *Store) load(tenantID uuid.UUID) (*snapshot, error) {
 	if err != nil {
 		return nil, fmt.Errorf("departments: list agents: %w", err)
 	}
-	policy := LoadPolicy(ctx, s.configs)
+	policy, err := LoadPolicy(ctx, s.configs)
+	if err != nil {
+		return nil, fmt.Errorf("departments: load policy: %w", err)
+	}
 	sn := &snapshot{at: time.Now(), agents: make(map[string]store.AgentData, len(list))}
 	members := MembersFromAgents(list)
 	for _, a := range list {
@@ -136,6 +139,9 @@ func (s *Store) snapshotFor(ctx context.Context, agentID uuid.UUID) *snapshot {
 	tenantID := uuid.Nil
 	if !store.IsCrossTenant(ctx) {
 		tenantID = store.TenantIDFromContext(ctx)
+		if tenantID == uuid.Nil {
+			return nil // same fail-closed contract as the base link store: no tenant, no access
+		}
 	}
 	if tenantID == uuid.Nil {
 		a, err := s.agents.GetByIDUnscoped(ctx, agentID)
@@ -161,6 +167,7 @@ func derivedLink(from, to store.AgentData) store.AgentLinkData {
 		SourceAgentID:     from.ID,
 		TargetAgentID:     to.ID,
 		Direction:         store.LinkDirectionOutbound,
+		Description:       to.Frontmatter, // prompt builders read Description
 		MaxConcurrent:     derivedMaxParallel,
 		Status:            store.LinkStatusActive,
 		CreatedBy:         "departments",
@@ -324,24 +331,32 @@ func (s *Store) HandoffHint(ctx context.Context, fromAgentID, toAgentID uuid.UUI
 	return msg + " Delegate to " + strings.Join(keys, " or ") + " instead; they can pass the work on."
 }
 
-// LoadPolicy reads the tenant's department policy from system_configs (falls back
-// to DefaultReach). configs may be nil.
-func LoadPolicy(ctx context.Context, configs store.SystemConfigStore) departments.Policy {
+// LoadPolicy reads the tenant's department policy from system_configs. A missing
+// key means "default"; any other read error is returned so callers fail closed
+// (derived reach is dropped) instead of silently loosening a stored policy.
+// configs may be nil.
+func LoadPolicy(ctx context.Context, configs store.SystemConfigStore) (departments.Policy, error) {
 	policy := departments.Policy{Reach: departments.DefaultReach}
 	if configs == nil {
-		return policy
+		return policy, nil
 	}
-	if v, err := configs.Get(ctx, departments.ConfigKeyReach); err == nil {
+	v, err := configs.Get(ctx, departments.ConfigKeyReach)
+	switch {
+	case err == nil:
 		if r := departments.Reach(strings.TrimSpace(v)); r.Valid() {
 			policy.Reach = r
 		}
-	} else if !errors.Is(err, store.ErrSystemConfigNotFound) {
-		slog.Warn("departments: read reach policy", "error", err)
+	case !errors.Is(err, store.ErrSystemConfigNotFound):
+		return policy, err
 	}
-	if v, err := configs.Get(ctx, departments.ConfigKeyBlocked); err == nil {
+	v, err = configs.Get(ctx, departments.ConfigKeyBlocked)
+	switch {
+	case err == nil:
 		policy.Blocked = departments.ParseBlocked(v)
+	case !errors.Is(err, store.ErrSystemConfigNotFound):
+		return policy, err
 	}
-	return policy
+	return policy, nil
 }
 
 // MembersFromAgents converts active agents into resolver members (inactive agents

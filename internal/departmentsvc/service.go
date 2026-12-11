@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -133,7 +134,7 @@ func (s *Service) invalidate(ctx context.Context, keys []string) {
 	}
 }
 
-func (s *Service) readPolicy(ctx context.Context) departments.Policy {
+func (s *Service) readPolicy(ctx context.Context) (departments.Policy, error) {
 	return departmentlinks.LoadPolicy(ctx, s.configs)
 }
 
@@ -143,7 +144,10 @@ func (s *Service) Map(ctx context.Context) (*MapResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	policy := s.readPolicy(ctx)
+	policy, err := s.readPolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
 	res := &MapResult{
 		Policy:      Policy{Reach: string(policy.Reach), Blocked: policy.Blocked},
 		Departments: []Card{},
@@ -198,28 +202,50 @@ func (s *Service) Map(ctx context.Context) (*MapResult, error) {
 	return res, nil
 }
 
-// SetPolicy stores the tenant policy (empty Reach resets to the default).
+func validatePolicy(p Policy) error {
+	if p.Reach != "" && !departments.Reach(p.Reach).Valid() {
+		return inputErr("reach must be open, chiefs or closed")
+	}
+	for i, b := range p.Blocked {
+		if strings.TrimSpace(b[0]) == "" || strings.TrimSpace(b[1]) == "" {
+			return inputErr("blocked[%d]: both department names are required", i)
+		}
+	}
+	return nil
+}
+
+// SetPolicy stores the tenant policy. Omitted fields are left unchanged: an empty
+// Reach keeps the stored reach, a nil Blocked keeps the stored list, and an explicit
+// empty Blocked list clears it.
 func (s *Service) SetPolicy(ctx context.Context, p Policy) error {
 	if s.configs == nil {
 		return fmt.Errorf("%s", i18n.T(store.LocaleFromContext(ctx), i18n.MsgDepartmentsNotConfigured))
 	}
-	if p.Reach == "" {
-		_ = s.configs.Delete(ctx, departments.ConfigKeyReach)
-	} else if err := s.configs.Set(ctx, departments.ConfigKeyReach, p.Reach); err != nil {
+	if err := validatePolicy(p); err != nil {
 		return err
 	}
-	if len(p.Blocked) == 0 {
-		_ = s.configs.Delete(ctx, departments.ConfigKeyBlocked)
-	} else {
-		raw, err := json.Marshal(p.Blocked)
-		if err != nil {
-			return err
-		}
-		if err := s.configs.Set(ctx, departments.ConfigKeyBlocked, string(raw)); err != nil {
+	// Whatever happens below, cached snapshots must not outlive a partial write.
+	defer s.invalidate(ctx, s.allActiveKeys(ctx))
+	if p.Reach != "" {
+		if err := s.configs.Set(ctx, departments.ConfigKeyReach, p.Reach); err != nil {
 			return err
 		}
 	}
-	s.invalidate(ctx, s.allActiveKeys(ctx))
+	if p.Blocked != nil {
+		if len(p.Blocked) == 0 {
+			if err := s.configs.Delete(ctx, departments.ConfigKeyBlocked); err != nil {
+				return err
+			}
+		} else {
+			raw, err := json.Marshal(p.Blocked)
+			if err != nil {
+				return err
+			}
+			if err := s.configs.Set(ctx, departments.ConfigKeyBlocked, string(raw)); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -250,6 +276,11 @@ func (s *Service) Assign(ctx context.Context, p AssignParams) (*AssignResult, er
 		new   departments.Assignment
 		clear bool
 	}
+	if p.Policy != nil {
+		if err := validatePolicy(*p.Policy); err != nil {
+			return nil, err
+		}
+	}
 	seen := map[uuid.UUID]bool{}
 	var changes []change
 	for i, a := range p.Assignments {
@@ -268,6 +299,12 @@ func (s *Service) Assign(ctx context.Context, p AssignParams) (*AssignResult, er
 		dept := strings.TrimSpace(a.Department)
 		if dept == "" && (a.IsChief || len(a.ManagedDepartments) > 0) {
 			return nil, inputErr("assignments[%d]: %q needs a department to be a Chief", i, ref)
+		}
+		if len(a.ManagedDepartments) > 0 && !a.IsChief {
+			return nil, inputErr("assignments[%d]: %q manages departments but is not a Chief", i, ref)
+		}
+		if a.IsChief && ag.AgentType == store.AgentTypeOpen {
+			return nil, inputErr("assignments[%d]: %q is an open agent and cannot be a Chief (open agents cannot receive delegations)", i, ref)
 		}
 		changes = append(changes, change{ag: *ag, new: departments.Assignment{Department: dept, IsChief: a.IsChief, Managed: a.ManagedDepartments}})
 	}
@@ -289,12 +326,15 @@ func (s *Service) Assign(ctx context.Context, p AssignParams) (*AssignResult, er
 
 	touched := make([]string, 0, len(changes))
 	updated, cleared := 0, 0
+	// Writes are sequential (no transaction): even on a partial failure the caches
+	// of whatever was written must be dropped.
+	defer func() { s.invalidate(ctx, append(touched, s.allActiveKeys(ctx)...)) }()
 	for _, c := range changes {
 		merged, err := departments.MergeAssignment(c.ag.OtherConfig, c.new)
 		if err != nil {
 			return nil, fmt.Errorf("agent %q: %w", c.ag.AgentKey, err)
 		}
-		if string(merged) == string(c.ag.OtherConfig) {
+		if sameJSON(merged, c.ag.OtherConfig) {
 			continue
 		}
 		if err := s.agents.Update(ctx, c.ag.ID, map[string]any{"other_config": []byte(merged)}); err != nil {
@@ -311,11 +351,25 @@ func (s *Service) Assign(ctx context.Context, p AssignParams) (*AssignResult, er
 			return nil, err
 		}
 	}
-	s.invalidate(ctx, append(touched, s.allActiveKeys(ctx)...))
-
 	m, err := s.Map(ctx)
 	if err != nil {
 		return nil, err
 	}
 	return &AssignResult{Updated: updated, Cleared: cleared, Map: m}, nil
+}
+
+// sameJSON compares two JSON documents semantically (JSONB re-serialises with
+// different spacing and key order, so byte equality never matches).
+func sameJSON(a, b json.RawMessage) bool {
+	var x, y any
+	if json.Unmarshal(a, &x) != nil {
+		return false
+	}
+	if len(b) == 0 {
+		b = json.RawMessage("{}")
+	}
+	if json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
 }
