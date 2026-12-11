@@ -46,8 +46,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    CREATE["Admin creates team<br/>(name, lead, members)"] --> LINK["Auto-create delegation links<br/>Lead → each member (outbound)"]
-    LINK --> INJECT["TEAM.md auto-injected<br/>into all members' system prompts"]
+    CREATE["Admin creates team<br/>(name, lead, members)"] --> INJECT["TEAM.md auto-injected<br/>into all members' system prompts"]
     INJECT --> READY["Team ready"]
 
     READY --> USE["User messages lead agent"]
@@ -65,10 +64,11 @@ flowchart TD
 3. Create team record with `status=active`
 4. Add lead as member with `role=lead`
 5. Add each member with `role=member`
-6. Auto-create outbound agent links from lead to each member (direction: outbound, max_concurrent: 3, marked with `team_id`)
-7. Invalidate agent router caches so TEAM.md is injected on next request
+6. Invalidate agent router caches so TEAM.md is injected on next request
 
-When a member is added later, the same auto-linking happens. Links created by team setup are tagged with `team_id` — this distinguishes them from manually created delegation links.
+> **Teams do not create `agent_links`.** Team creation and `teams.members.add` only write `agent_teams` / `agent_team_members`; the only code paths that create delegation links are `agents.links.create` (WS), the MCP `agent_links` CRUD tools, and — as derived, read-only edges — the department model below. (Earlier versions of this document described auto-created lead→member links tagged with `team_id`; the code does not do that. `agent_links.team_id` is only populated for links explicitly tied to a team.)
+>
+> To let many agents delegate to each other without one link per pair, use **departments** instead of teams: give each agent a department and optionally a Chief flag, and pick one policy (`open` / `chiefs` / `closed`). See [Departments](#departments-derived-delegation-reach) below.
 
 ---
 
@@ -718,3 +718,16 @@ Use `grep` or your editor's symbol search for specific files.
 | [06-store-data-model.md](./06-store-data-model.md) | Team tables schema, delegation_history |
 | [08-scheduling-cron.md](./08-scheduling-cron.md) | Delegate scheduler lane (concurrency 100), cron |
 | [09-security.md](./09-security.md) | Delegation security |
+
+
+## Departments (derived delegation reach)
+
+Teams are task-board oriented (an agent effectively belongs to one team). For "chief of staff → department chiefs → staff" hierarchies, GoClaw derives delegation permissions from a lighter model, ported from OpenMausBot:
+
+- Each agent may have a **department** (free text), an **`is_chief`** flag and, for Chiefs, **`managed_departments`** (extra departments they are in charge of). Stored in `agents.other_config` (`department`, `is_chief`, `managed_departments`) — no migration.
+- One tenant policy, stored in `system_configs` key `departments.reach` (`open` | `chiefs` (default) | `closed`), optional `departments.blocked` (one-way `[["A","B"]]` department pairs).
+- **Rules** (`internal/departments`): same department → allowed. `open` → any two agents that have a department. `chiefs` → across departments only Chief↔Chief (and bots of a department speak through its Chief once it has one). `closed` → same department only. A Chief in charge of a department always reaches into it, and anyone reaches the Chief in charge of their own department. A blocked pair stops even Chiefs. **Default-deny:** agents without a department get no derived edges; explicit `agent_links` still apply and win.
+- **Runtime:** `internal/store/departmentlinks` decorates `AgentLinkStore` (`CanDelegate`, `GetLinkBetween`, `DelegateTargets`, `Search*`) so the delegate tool, system prompt and orchestration endpoint all see derived edges. Open-type agents are never derived targets (same rule as `agents.links.create`). Snapshots are cached ~15s per tenant and invalidated by the departments API.
+- **Refusals** from the delegate tool name the Chief to hand the work to.
+- **Surfaces:** WS `departments.map|assign|policy.set`, HTTP `GET/PUT /v1/departments`, `PUT /v1/departments/policy`, CLI `goclaw departments list|apply|policy`, Web UI → Teams → *Departments*.
+- Example: `scripts/duongsinh/departments.json` (22-agent map; policy `chiefs` yields 90 derived edges).

@@ -14,6 +14,7 @@
 | GET/POST/PUT/DELETE | `/v1/tools/custom/*` | Custom tool CRUD |
 | GET/POST/PUT/DELETE | `/v1/mcp/*` | MCP server + grants management |
 | GET | `/v1/traces/*` | Trace viewer |
+| GET/PUT | `/v1/departments`, `/v1/departments/policy` | Department + Chief delegation reach (see docs/11-agent-teams.md) |
 
 ## Custom Tools
 
