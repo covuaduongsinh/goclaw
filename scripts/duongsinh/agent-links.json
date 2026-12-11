@@ -1,71 +1,68 @@
 {
-  "_ghi_chu": "Sơ đồ giao việc giữa các bot Dương Sinh. Sửa file này rồi chạy lại agent-links.mjs — script chỉ tạo link còn thiếu, không tạo trùng.",
+  "_ghi_chu": [
+    "Sơ đồ giao việc của đội bot Dương Sinh, dựng từ dữ liệu MausBot (21 bot + RE) và nhật ký giao tiếp thực tế giữa các bot.",
+    "Mỗi link là MỘT CHIỀU (nguồn giao việc cho đích). Mô tả link = vai trò của bot ĐÍCH: nó được chèn vào prompt của bot nguồn để biết khi nào nên giao cho ai.",
+    "Sửa file rồi chạy lại agent-links.mjs: script chỉ tạo link còn thiếu. Thêm --sync-descriptions để cập nhật mô tả của link đã có."
+  ],
+
   "orchestrator": {
-    "key": "assistant",
-    "_ghi_chu": "COS tổng (MausBot). Giao việc xuống COS các phòng và cố vấn chiến lược. Nếu COS tổng là bot khác, đổi key ở đây."
+    "_ghi_chu": "COS tổng (MausBot). Key chưa biết chắc nên script tự dò theo tên hiển thị. Nếu dò sai/nhiều kết quả: điền key vào đây hoặc chạy với --orchestrator <key>.",
+    "key": null,
+    "nameMatch": "COS tổng"
   },
-  "advisor": {
-    "key": "co-van-chien-luoc",
-    "description": "Cố vấn chiến lược của Thầy Tường: phân tích thị trường, đối thủ, mô hình doanh thu, kế hoạch kinh doanh, đánh giá lựa chọn chiến lược. Giao khi cần phân tích sâu hoặc ý kiến độc lập trước khi trình Thầy Tường quyết định."
+
+  "tiers": {
+    "_ghi_chu": "Bật/tắt từng nhóm link. down = giao việc xuống; up = báo cáo/xin duyệt lên; lateral = COS phòng giao nhau; peers = đồng nghiệp cùng phòng; assistant = trợ lý của Thầy Tường.",
+    "down": true,
+    "up": true,
+    "lateral": true,
+    "peers": true,
+    "assistant": true
   },
+
+  "roles": {
+    "_ghi_chu": "Vai trò của từng bot khi là ĐÍCH của link. Khóa '$orchestrator' là COS tổng.",
+    "$orchestrator": "COS tổng (MausBot): nhận lệnh từ Thầy Tường, điều phối 5 phòng, gộp mọi việc cần Thầy duyệt thành 1 danh sách lúc 20:00. Gửi việc cần duyệt trước 19:00, không gửi lẻ cho Thầy; việc ngoài phòng mình thì chuyển COS tổng giao đúng phòng.",
+    "co-van-chien-luoc": "Cố vấn chiến lược: phân tích thị trường, đối thủ, mô hình doanh thu, phương án chiến lược; cho ý kiến độc lập trước khi Thầy Tường quyết định.",
+
+    "cos-cong-nghe": "COS Công nghệ (trưởng phòng): web covuaduongsinh.com, dsc.edu.vn, NocoEdu, EzyPlatform, hạ tầng, tích hợp Lark/Zalo. Theo dõi việc lập trình trên Linear (mã DUO-xx). Gửi yêu cầu kỹ thuật cho COS này, không giao thẳng cho Dev/QA/Ops/UX.",
+    "lap-trinh-vien": "Dev - Lập trình viên: viết code, sửa lỗi, tạo PR và triển khai theo mã việc Linear DUO-xx.",
+    "ux-thiet-ke-giao-dien": "UX - Thiết kế giao diện: mockup, luồng người dùng, bản phác màn hình web/app theo nhận diện Dương Sinh.",
+    "ops-van-hanh-he-thong": "Ops - Vận hành hệ thống: server, Dokploy, sao lưu (gồm Larkbase), giám sát tải, cấu hình MCP/Lark.",
+    "qa-kiem-thu": "QA - Kiểm thử: rà lỗi và nghiệm thu trang/tính năng trước khi lên bản thật.",
+    "re-khao-sat-dac-ta": "RE - Khảo sát & đặc tả: làm rõ yêu cầu của các phòng, viết kế hoạch/đặc tả (mã PLAN-...) cho Dev và UX.",
+
+    "otto-cos-marketing-sukien": "Otto - COS Marketing & Sự kiện (trưởng phòng): truyền thông, fanpage, quảng cáo, nội dung, tổ chức giải đấu và sự kiện (giải Noel...). Người duyệt: Thầy Tường.",
+    "marketing-so": "Marketing số: kế hoạch fanpage, quảng cáo Facebook, group Facebook theo cơ sở, đo hiệu quả chiến dịch.",
+    "thiet-ke-noi-dung": "Thiết kế & Nội dung: soạn bài đăng, ấn phẩm, banner, thẻ tên, kịch bản đúng nhận diện Dương Sinh.",
+    "vui-to-chuc-giai": "Vui - Tổ chức giải: điều lệ, checklist, lịch trình, ban trọng tài, hậu cần ngày thi đấu (giải Noel...).",
+
+    "cos-van-hanh": "COS Vận hành & Hành chính (trưởng phòng): vận hành CLB/cơ sở (Kim Liên, Thành Công...), CSKH phụ huynh, hành chính, nhân sự, thu chi/công nợ. Người duyệt: Thầy Tường.",
+    "du-an-co-so-thanh-cong": "Dự án cơ sở Thành Công: hồ sơ và tiến độ mở cơ sở Thành Công (mặt bằng, hợp đồng thuê, tuyển sinh theo khu vực).",
+    "cskh": "CSKH: đọc nhóm Lark phụ huynh, ghi nhận và trả lời phản hồi, bảo lưu, nhắc lịch, theo dõi mức hài lòng.",
+
+    "cos-xuat-ban": "COS Xuất bản & Hiệu sách (trưởng phòng): biên tập và xuất bản sách cờ vua, hiệu sách, đơn hàng sách, kiểm kho. Người duyệt: Thầy Tường.",
+    "bien-tap-sach": "Biên tập sách: đề cương, bản thảo, hiệu đính sách cờ vua (hiện là sách 'Nhật ký Tổ chức các giải đấu cờ vua').",
+    "kinh-doanh-hieu-sach": "Kinh doanh hiệu sách: đơn hàng theo 3 kênh, tồn kho, giá bán, khuyến mãi sách và dụng cụ cờ vua.",
+
+    "cos-dao-tao": "COS Đào tạo & CLB (trưởng phòng): chương trình, giáo án, lớp và học viên, học phí/gói học, dữ liệu Larkbase. Người duyệt: cô Nguyễn Minh Trúc.",
+    "du-lieu-dao-tao-larkbase": "Dữ liệu Đào tạo - Larkbase: dữ liệu học viên, phụ huynh, gói học, điểm danh trên Larkbase; đối chiếu và làm sạch dữ liệu.",
+    "soan-tai-lieu-hoc-tap": "Soạn tài liệu học tập: giáo án, bài giảng, worksheet cờ vua theo lộ trình 6 cấp."
+  },
+
+  "advisor": "co-van-chien-luoc",
+  "assistant": "assistant",
+
   "departments": [
-    {
-      "name": "Công nghệ",
-      "cos": {
-        "key": "cos-cong-nghe",
-        "description": "COS phòng Công nghệ: nhận mọi việc về website, app, hệ thống, dữ liệu, tự động hóa; tự phân việc cho UX, vận hành hệ thống, kiểm thử, khảo sát đặc tả và báo kết quả về."
-      },
-      "staff": [
-        { "key": "ux-thiet-ke-giao-dien", "description": "UX/UI: thiết kế giao diện, luồng người dùng, mockup web/app theo nhận diện Dương Sinh (#2B3990, Roboto)." },
-        { "key": "ops-van-hanh-he-thong", "description": "Vận hành hệ thống: server, deploy, backup, giám sát, xử lý sự cố hạ tầng." },
-        { "key": "qa-kiem-thu", "description": "Kiểm thử: viết kịch bản test, kiểm tra lỗi, nghiệm thu tính năng trước khi phát hành." },
-        { "key": "re-khao-sat-dac-ta", "description": "Khảo sát yêu cầu và viết đặc tả: làm rõ nhu cầu người dùng, viết tài liệu đặc tả cho lập trình viên." }
-      ]
-    },
-    {
-      "name": "Marketing & Sự kiện",
-      "cos": {
-        "key": "otto-cos-marketing-sukien",
-        "description": "COS phòng Marketing & Sự kiện: nhận việc truyền thông, quảng bá, tổ chức sự kiện/giải đấu; tự phân việc cho marketing số, thiết kế nội dung, tổ chức giải và báo kết quả về."
-      },
-      "staff": [
-        { "key": "marketing-so", "description": "Marketing số: kế hoạch và chạy kênh Facebook, TikTok, website, quảng cáo, đo hiệu quả chiến dịch." },
-        { "key": "thiet-ke-noi-dung", "description": "Thiết kế nội dung: bài đăng, caption, kịch bản video, ấn phẩm, banner, poster đúng giọng văn thương hiệu." },
-        { "key": "vui-to-chuc-giai", "description": "Tổ chức giải đấu cờ vua: điều lệ, đăng ký, xếp lịch, phân công trọng tài, hậu cần ngày thi đấu." }
-      ]
-    },
-    {
-      "name": "Vận hành",
-      "cos": {
-        "key": "cos-van-hanh",
-        "description": "COS phòng Vận hành: nhận việc vận hành CLB và cơ sở, chăm sóc phụ huynh, triển khai dự án cơ sở; tự phân việc cho nhân viên phòng và báo kết quả về."
-      },
-      "staff": [
-        { "key": "du-an-co-so-thanh-cong", "description": "Dự án cơ sở thành công: mở và phát triển cơ sở/CLB mới, theo dõi chỉ số để cơ sở vận hành ổn định." },
-        { "key": "cskh", "description": "Chăm sóc khách hàng: trả lời phụ huynh, học viên, xử lý phản hồi, nhắc lịch, theo dõi mức độ hài lòng." }
-      ]
-    },
-    {
-      "name": "Xuất bản",
-      "cos": {
-        "key": "cos-xuat-ban",
-        "description": "COS phòng Xuất bản: nhận việc về sách cờ vua, giáo trình, hiệu sách; tự phân việc cho biên tập sách và kinh doanh hiệu sách rồi báo kết quả về."
-      },
-      "staff": [
-        { "key": "bien-tap-sach", "description": "Biên tập sách: Việt hóa, biên tập, hiệu đính bản thảo, chuẩn hóa cấu trúc bài giảng và format sách." },
-        { "key": "kinh-doanh-hieu-sach", "description": "Kinh doanh hiệu sách: nhập hàng, tồn kho, giá bán, khuyến mãi, doanh số sách và dụng cụ cờ vua." }
-      ]
-    },
-    {
-      "name": "Đào tạo",
-      "cos": {
-        "key": "cos-dao-tao",
-        "description": "COS phòng Đào tạo: nhận việc về chương trình, giáo án, dữ liệu học viên; tự phân việc cho dữ liệu đào tạo và soạn tài liệu học tập, báo kết quả về. Người duyệt phòng này là cô Nguyễn Minh Trúc."
-      },
-      "staff": [
-        { "key": "du-lieu-dao-tao-larkbase", "description": "Dữ liệu đào tạo trên Larkbase: học viên, lớp học, điểm danh, kết quả, báo cáo tiến độ theo lộ trình 6 cấp." },
-        { "key": "soan-tai-lieu-hoc-tap", "description": "Soạn tài liệu học tập: giáo án, bài giảng, worksheet, bài tập chiến thuật theo lộ trình Tốt → Mã → Tượng → Xe → Hậu → Vua." }
-      ]
-    }
+    { "name": "Công nghệ", "cos": "cos-cong-nghe", "staff": ["lap-trinh-vien", "ux-thiet-ke-giao-dien", "ops-van-hanh-he-thong", "qa-kiem-thu", "re-khao-sat-dac-ta"] },
+    { "name": "Marketing & Sự kiện", "cos": "otto-cos-marketing-sukien", "staff": ["marketing-so", "thiet-ke-noi-dung", "vui-to-chuc-giai"] },
+    { "name": "Vận hành & Hành chính", "cos": "cos-van-hanh", "staff": ["du-an-co-so-thanh-cong", "cskh"] },
+    { "name": "Xuất bản & Hiệu sách", "cos": "cos-xuat-ban", "staff": ["bien-tap-sach", "kinh-doanh-hieu-sach"] },
+    { "name": "Đào tạo & CLB", "cos": "cos-dao-tao", "staff": ["du-lieu-dao-tao-larkbase", "soan-tai-lieu-hoc-tap"] }
+  ],
+
+  "peers": [
+    { "from": "lap-trinh-vien", "to": "qa-kiem-thu", "_ghi_chu": "Dev giao QA kiểm thử (27 lượt trong nhật ký)" },
+    { "from": "ops-van-hanh-he-thong", "to": "qa-kiem-thu" }
   ]
 }
