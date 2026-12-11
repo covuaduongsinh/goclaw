@@ -99,3 +99,44 @@ func ParseBlocked(raw string) [][2]string {
 	}
 	return pairs
 }
+
+// PreserveInMap copies the department keys of old other_config into incoming when
+// incoming sets none of them. Generic agent updates replace other_config wholesale;
+// department membership is managed through the departments API, so an update that
+// merely omits the keys must not erase it.
+func PreserveInMap(old json.RawMessage, incoming map[string]any) {
+	if incoming == nil || len(old) <= 2 {
+		return
+	}
+	for _, k := range []string{KeyDepartment, KeyIsChief, KeyManaged} {
+		if _, has := incoming[k]; has {
+			return
+		}
+	}
+	var prev map[string]json.RawMessage
+	if json.Unmarshal(old, &prev) != nil {
+		return
+	}
+	for _, k := range []string{KeyDepartment, KeyIsChief, KeyManaged} {
+		if raw, ok := prev[k]; ok {
+			var v any
+			if json.Unmarshal(raw, &v) == nil {
+				incoming[k] = v
+			}
+		}
+	}
+}
+
+// PreserveRaw is PreserveInMap for a raw JSON incoming other_config.
+func PreserveRaw(old, incoming json.RawMessage) json.RawMessage {
+	var m map[string]any
+	if json.Unmarshal(incoming, &m) != nil || m == nil {
+		return incoming
+	}
+	PreserveInMap(old, m)
+	out, err := json.Marshal(m)
+	if err != nil {
+		return incoming
+	}
+	return out
+}

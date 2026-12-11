@@ -122,8 +122,12 @@ func (s *Service) invalidate(ctx context.Context, keys []string) {
 		inv.Invalidate(s.tenantID(ctx))
 	}
 	if s.router != nil {
-		for _, k := range keys {
-			s.router.InvalidateAgent(k)
+		if tid := s.tenantID(ctx); tid != uuid.Nil {
+			s.router.InvalidateTenant(tid) // only this tenant's cached agents
+		} else {
+			for _, k := range keys {
+				s.router.InvalidateAgent(k)
+			}
 		}
 	}
 	if s.msgBus != nil {

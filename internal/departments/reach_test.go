@@ -231,3 +231,24 @@ func TestUntargetableMembersNeverReceiveDerivedHandoffs(t *testing.T) {
 		t.Errorf("edges = %d, want %d", got, 90-5)
 	}
 }
+
+func TestPreserveAssignmentOnGenericUpdate(t *testing.T) {
+	old := json.RawMessage(`{"department":"CN","is_chief":true,"managed_departments":["MKT"],"x":1}`)
+	got := PreserveRaw(old, json.RawMessage(`{"y":2}`))
+	a := ParseAssignment(got)
+	if a.Department != "CN" || !a.IsChief || len(a.Managed) != 1 {
+		t.Errorf("assignment lost: %s", got)
+	}
+	// An update that sets department keys itself wins.
+	got = PreserveRaw(old, json.RawMessage(`{"department":"Other"}`))
+	if a := ParseAssignment(got); a.Department != "Other" || a.IsChief {
+		t.Errorf("explicit keys must win: %s", got)
+	}
+	// Nothing to preserve / bad input stays untouched.
+	if string(PreserveRaw(nil, json.RawMessage(`{"y":2}`))) != `{"y":2}` {
+		t.Error("no old config: unchanged")
+	}
+	if string(PreserveRaw(old, json.RawMessage(`nope`))) != `nope` {
+		t.Error("bad incoming: unchanged")
+	}
+}

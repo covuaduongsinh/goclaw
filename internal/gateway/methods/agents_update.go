@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/nextlevelbuilder/goclaw/internal/departments"
 	"log/slog"
 	"os"
 	"strings"
@@ -151,7 +152,9 @@ func (m *AgentsMethods) handleUpdate(ctx context.Context, client *gateway.Client
 					}
 				}
 			}
-			updates["other_config"] = []byte(params.OtherConfig)
+			// Department membership is managed by departments.assign; a wholesale
+			// other_config replace that omits it must not erase it.
+			updates["other_config"] = []byte(departments.PreserveRaw(ag.OtherConfig, params.OtherConfig))
 		}
 		// Promoted config fields
 		if params.Emoji != nil {
