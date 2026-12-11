@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Tạo quan hệ giao việc (agent links) giữa các bot Dương Sinh theo agent-links.json.
 //
-//   Thầy Tường ─► COS tổng ◄─► COS 5 phòng ◄─► nhân viên phòng
-//                     ◄─► cố vấn chiến lược      (COS ◄─► COS: giao nhau; Dev ─► QA, Ops ─► QA)
+//   Thầy Tường ─► COS tổng ◄─► COS 5 phòng ◄─► nhân viên phòng   (COS ◄─► COS: giao nhau; Dev ─► QA, Ops ─► QA)
+//   Cố vấn chiến lược và assistant (trợ lý của Thầy Tường) đứng ngoài sơ đồ, không có link.
 //
 // Gọi WebSocket RPC `agents.links.*` của GoClaw (không có CLI/HTTP tương đương).
 // Mỗi link là một chiều; mô tả link là vai trò của bot đích (được chèn vào prompt bot nguồn).
@@ -54,7 +54,7 @@ function parseArgs(argv) {
 
 // Dựng danh sách link một chiều từ sơ đồ. `orch` là key COS tổng.
 export function buildLinks(cfg, orch) {
-  const t = { down: true, up: true, lateral: true, peers: true, assistant: true, ...(cfg.tiers ?? {}) };
+  const t = { down: true, up: true, lateral: true, peers: true, ...(cfg.tiers ?? {}) };
   const role = (k) => (k === orch ? cfg.roles.$orchestrator : cfg.roles[k]);
   const out = [];
   const seen = new Set();
@@ -68,14 +68,12 @@ export function buildLinks(cfg, orch) {
   const cosKeys = cfg.departments.map((d) => d.cos);
 
   if (t.down) {
-    if (cfg.advisor) add("down", orch, cfg.advisor);
     for (const d of cfg.departments) {
       add("down", orch, d.cos);
       for (const s of d.staff) add("down", d.cos, s);
     }
   }
   if (t.up) {
-    if (cfg.advisor) add("up", cfg.advisor, orch);
     for (const d of cfg.departments) {
       add("up", d.cos, orch);
       for (const s of d.staff) add("up", s, d.cos);
@@ -86,10 +84,6 @@ export function buildLinks(cfg, orch) {
   }
   if (t.peers) {
     for (const p of cfg.peers ?? []) add("peers", p.from, p.to);
-  }
-  if (t.assistant && cfg.assistant) {
-    add("assistant", cfg.assistant, orch);
-    for (const c of cosKeys) add("assistant", cfg.assistant, c);
   }
   return out;
 }
