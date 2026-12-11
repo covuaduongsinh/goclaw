@@ -50,6 +50,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/security"
 	"github.com/nextlevelbuilder/goclaw/internal/skills"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
+	"github.com/nextlevelbuilder/goclaw/internal/store/departmentlinks"
 	"github.com/nextlevelbuilder/goclaw/internal/systemmessages"
 	"github.com/nextlevelbuilder/goclaw/internal/tools"
 	usagecaps "github.com/nextlevelbuilder/goclaw/internal/usage/caps"
@@ -303,6 +304,11 @@ func runGateway() {
 	}
 
 	pgStores, traceCollector, snapshotWorker := setupStoresAndTracing(cfg, dataDir, msgBus)
+	// Department reach (internal/departments): derive delegation edges from agent
+	// department + Chief assignments on top of explicit agent_links.
+	if pgStores != nil && pgStores.AgentLinks != nil && pgStores.Agents != nil {
+		pgStores.AgentLinks = departmentlinks.Wrap(pgStores.AgentLinks, pgStores.Agents, pgStores.SystemConfigs)
+	}
 	if browserMgr != nil && pgStores != nil && pgStores.BrowserCookies != nil && cfg.Tools.Browser.CookieSyncEnabled {
 		browserMgr.SetCookieProvider(newStoreBrowserCookieProvider(pgStores.BrowserCookies))
 	}
