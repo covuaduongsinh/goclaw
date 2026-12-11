@@ -1,0 +1,69 @@
+{
+  "_ghi_chu": "Bản đồ phòng ban Dương Sinh. Chạy: goclaw departments apply -f scripts/duongsinh/departments.json --var COS_TONG=<agent_key của MausBot – COS tổng>. Bot co-van-chien-luoc và assistant cố ý KHÔNG thuộc phòng nào nên không có cạnh giao việc dẫn xuất. Mô hình 'chiefs' cho đúng 90 cạnh (19 xuống, 19 lên, 20 COS↔COS, 32 đồng cấp trong phòng).",
+  "policy": {
+    "reach": "chiefs"
+  },
+  "departments": [
+    {
+      "name": "Ban điều hành",
+      "chiefs": [
+        "${COS_TONG}"
+      ],
+      "members": []
+    },
+    {
+      "name": "Công nghệ",
+      "chiefs": [
+        "cos-cong-nghe"
+      ],
+      "members": [
+        "lap-trinh-vien",
+        "ux-thiet-ke-giao-dien",
+        "ops-van-hanh-he-thong",
+        "qa-kiem-thu",
+        "re-khao-sat-dac-ta"
+      ]
+    },
+    {
+      "name": "Marketing & Sự kiện",
+      "chiefs": [
+        "otto-cos-marketing-sukien"
+      ],
+      "members": [
+        "marketing-so",
+        "thiet-ke-noi-dung",
+        "vui-to-chuc-giai"
+      ]
+    },
+    {
+      "name": "Vận hành & Hành chính",
+      "chiefs": [
+        "cos-van-hanh"
+      ],
+      "members": [
+        "du-an-co-so-thanh-cong",
+        "cskh"
+      ]
+    },
+    {
+      "name": "Xuất bản & Hiệu sách",
+      "chiefs": [
+        "cos-xuat-ban"
+      ],
+      "members": [
+        "bien-tap-sach",
+        "kinh-doanh-hieu-sach"
+      ]
+    },
+    {
+      "name": "Đào tạo & CLB",
+      "chiefs": [
+        "cos-dao-tao"
+      ],
+      "members": [
+        "du-lieu-dao-tao-larkbase",
+        "soan-tai-lieu-hoc-tap"
+      ]
+    }
+  ]
+}
