@@ -365,6 +365,7 @@ func isWriteMethod(method string) bool {
 		protocol.MethodChatSend,
 		protocol.MethodChatAbort,
 		protocol.MethodChatInject,
+		protocol.MethodMemoryRevisionsUndo,
 		protocol.MethodSessionsDelete,
 		protocol.MethodSessionsReset,
 		protocol.MethodSessionsPatch,
@@ -452,6 +453,9 @@ func isReadMethod(method string) bool {
 		// half-finished authorize flow.
 		protocol.MethodBitrixPortalsList,
 		protocol.MethodBitrixPortalsGetInstallURL,
+
+		// Memory history (per-user scoping enforced in the handler)
+		protocol.MethodMemoryRevisionsList,
 
 		// Usage / quota
 		protocol.MethodUsageGet,

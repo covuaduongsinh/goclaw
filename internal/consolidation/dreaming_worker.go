@@ -185,7 +185,7 @@ func (w *dreamingWorker) Handle(ctx context.Context, event eventbus.DomainEvent)
 
 	// Store result in memory under a dated path and index for search.
 	path := fmt.Sprintf("_system/dreaming/%s-consolidated.md", time.Now().UTC().Format("20060102"))
-	if err := w.memoryStore.PutDocument(ctx, agentID, userID, path, synthesis); err != nil {
+	if err := w.memoryStore.PutDocument(store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorConsolidation, Ref: "dreaming"}), agentID, userID, path, synthesis); err != nil {
 		slog.Warn("dreaming: store document failed", "err", err, "path", path, "agent", agentID)
 		return nil
 	}

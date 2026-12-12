@@ -14,6 +14,10 @@ import (
 type MemoryHandler struct {
 	store  store.MemoryStore
 	agents agentKeyResolver
+
+	revisions store.MemoryRevisionStore
+	undo      memoryUndoer
+	tenants   store.TenantStore
 }
 
 // NewMemoryHandler creates a handler for memory management endpoints.
@@ -31,6 +35,7 @@ type agentKeyResolver interface {
 
 // RegisterRoutes registers all memory routes on the given mux.
 func (h *MemoryHandler) RegisterRoutes(mux *http.ServeMux) {
+	h.registerRevisionRoutes(mux)
 	mux.HandleFunc("GET /v1/memory/documents", h.auth(h.handleListAllDocuments))
 	mux.HandleFunc("GET /v1/agents/{agentID}/memory/documents", h.auth(h.handleListDocuments))
 	mux.HandleFunc("GET /v1/agents/{agentID}/memory/documents/{path...}", h.auth(h.handleGetDocument))

@@ -217,7 +217,46 @@
   },
   "tabs": {
     "documents": "Documents",
-    "episodic": "Episodic Memory"
+    "episodic": "Episodic Memory",
+    "history": "History"
+  },
+  "history": {
+    "selectAgent": "Select an agent to view its memory history",
+    "empty": "No changes recorded yet",
+    "emptyHint": "Every change to memory documents is logged here and can be undone",
+    "time": "When",
+    "file": "File",
+    "change": "Change",
+    "by": "By",
+    "scope": "Scope",
+    "shared": "Shared",
+    "view": "View",
+    "undo": "Undo",
+    "loadMore": "Load more",
+    "loadFailed": "Failed to load history",
+    "op": {
+      "create": "Created",
+      "update": "Updated",
+      "delete": "Deleted",
+      "archive": "Archived",
+      "undo": "Undone"
+    },
+    "actor": {
+      "agent": "Agent",
+      "user": "User",
+      "system": "System",
+      "consolidation": "Consolidation"
+    },
+    "detailTitle": "Change details",
+    "before": "Before",
+    "after": "After",
+    "notExist": "(did not exist)",
+    "removed": "(removed)",
+    "undoTitle": "Undo this change?",
+    "undoDesc": "The file will be restored to its state before this change. Facts already extracted into the knowledge graph are not deleted.",
+    "undoConfirm": "Undo change",
+    "undone": "Change undone",
+    "undoFailed": "Failed to undo change"
   },
   "episodic": {
     "noData": "No episodic memories yet",

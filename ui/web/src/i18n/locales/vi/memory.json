@@ -17,7 +17,8 @@
   },
   "tabs": {
     "documents": "Tài liệu",
-    "knowledgeGraph": "Đồ thị tri thức"
+    "knowledgeGraph": "Đồ thị tri thức",
+    "history": "Lịch sử"
   },
   "columns": {
     "path": "Đường dẫn",
@@ -214,5 +215,43 @@
     "allIndexFailed": "Không thể lập chỉ mục tất cả",
     "searchFailed": "Tìm kiếm thất bại",
     "docLoadFailed": "Không thể tải tài liệu"
+  },
+  "history": {
+    "selectAgent": "Chọn một agent để xem lịch sử trí nhớ",
+    "empty": "Chưa có thay đổi nào được ghi lại",
+    "emptyHint": "Mọi thay đổi với tài liệu trí nhớ được ghi tại đây và có thể hoàn tác",
+    "time": "Thời điểm",
+    "file": "Tệp",
+    "change": "Thay đổi",
+    "by": "Bởi",
+    "scope": "Phạm vi",
+    "shared": "Dùng chung",
+    "view": "Xem",
+    "undo": "Hoàn tác",
+    "loadMore": "Tải thêm",
+    "loadFailed": "Không tải được lịch sử",
+    "op": {
+      "create": "Tạo mới",
+      "update": "Cập nhật",
+      "delete": "Xóa",
+      "archive": "Lưu trữ",
+      "undo": "Đã hoàn tác"
+    },
+    "actor": {
+      "agent": "Agent",
+      "user": "Người dùng",
+      "system": "Hệ thống",
+      "consolidation": "Củng cố trí nhớ"
+    },
+    "detailTitle": "Chi tiết thay đổi",
+    "before": "Trước",
+    "after": "Sau",
+    "notExist": "(chưa tồn tại)",
+    "removed": "(đã xóa)",
+    "undoTitle": "Hoàn tác thay đổi này?",
+    "undoDesc": "Tệp sẽ được khôi phục về trạng thái trước thay đổi này. Các sự kiện đã trích vào đồ thị tri thức sẽ không bị xóa.",
+    "undoConfirm": "Hoàn tác",
+    "undone": "Đã hoàn tác thay đổi",
+    "undoFailed": "Hoàn tác thất bại"
   }
 }

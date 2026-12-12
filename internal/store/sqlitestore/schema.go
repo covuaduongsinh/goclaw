@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 61
+const SchemaVersion = 62
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -128,6 +128,25 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);`,
+	// Version 61 → 62: append-only journal of memory document changes (undo + audit).
+	61: `CREATE TABLE IF NOT EXISTS memory_revisions (
+    id             TEXT NOT NULL PRIMARY KEY,
+    tenant_id      TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    agent_id       TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    user_id        VARCHAR(255),
+    path           TEXT NOT NULL,
+    op             VARCHAR(16) NOT NULL,
+    before_hash    VARCHAR(64) NOT NULL DEFAULT '',
+    after_hash     VARCHAR(64) NOT NULL DEFAULT '',
+    before_content TEXT,
+    after_content  TEXT,
+    actor          VARCHAR(20) NOT NULL DEFAULT 'system',
+    actor_ref      VARCHAR(255) NOT NULL DEFAULT '',
+    run_id         VARCHAR(100) NOT NULL DEFAULT '',
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_memrev_tenant_agent_path ON memory_revisions(tenant_id, agent_id, path, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_memrev_tenant_created ON memory_revisions(tenant_id, created_at);`,
 	// Version 59 → 60: keep an append-only copy of group capture. Pending rows are
 	// deleted when the buffer is handed to the agent and when compaction replaces
 	// them with a summary; before this table those deletes destroyed the only copy.

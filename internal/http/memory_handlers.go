@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -80,7 +81,7 @@ func (h *MemoryHandler) handlePutDocument(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if err := h.store.PutDocument(r.Context(), agentID, body.UserID, path, body.Content); err != nil {
+	if err := h.store.PutDocument(userWriteCtx(r.Context()), agentID, body.UserID, path, body.Content); err != nil {
 		slog.Warn("memory.put_document failed", "error", err, "path", path)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -96,7 +97,7 @@ func (h *MemoryHandler) handleDeleteDocument(w http.ResponseWriter, r *http.Requ
 	path := r.PathValue("path")
 	userID := r.URL.Query().Get("user_id")
 
-	if err := h.store.DeleteDocument(r.Context(), agentID, userID, path); err != nil {
+	if err := h.store.DeleteDocument(userWriteCtx(r.Context()), agentID, userID, path); err != nil {
 		slog.Warn("memory.delete_document failed", "error", err, "path", path)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -219,4 +220,9 @@ func (h *MemoryHandler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		"results": results,
 		"count":   len(results),
 	})
+}
+
+// userWriteCtx marks writes made through the HTTP API as user edits for the memory journal.
+func userWriteCtx(ctx context.Context) context.Context {
+	return store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorUser, Ref: store.UserIDFromContext(ctx)})
 }

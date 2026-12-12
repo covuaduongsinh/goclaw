@@ -17,7 +17,8 @@
   },
   "tabs": {
     "documents": "文档",
-    "knowledgeGraph": "知识图谱"
+    "knowledgeGraph": "知识图谱",
+    "history": "历史"
   },
   "columns": {
     "path": "路径",
@@ -214,5 +215,43 @@
     "allIndexFailed": "索引所有文档失败",
     "searchFailed": "搜索失败",
     "docLoadFailed": "加载文档失败"
+  },
+  "history": {
+    "selectAgent": "选择一个智能体以查看其记忆历史",
+    "empty": "尚无变更记录",
+    "emptyHint": "记忆文档的每次变更都会记录在此，并可撤销",
+    "time": "时间",
+    "file": "文件",
+    "change": "变更",
+    "by": "操作者",
+    "scope": "范围",
+    "shared": "共享",
+    "view": "查看",
+    "undo": "撤销",
+    "loadMore": "加载更多",
+    "loadFailed": "加载历史失败",
+    "op": {
+      "create": "已创建",
+      "update": "已更新",
+      "delete": "已删除",
+      "archive": "已归档",
+      "undo": "已撤销"
+    },
+    "actor": {
+      "agent": "智能体",
+      "user": "用户",
+      "system": "系统",
+      "consolidation": "记忆整合"
+    },
+    "detailTitle": "变更详情",
+    "before": "变更前",
+    "after": "变更后",
+    "notExist": "（原本不存在）",
+    "removed": "（已删除）",
+    "undoTitle": "撤销此变更？",
+    "undoDesc": "文件将恢复到此变更之前的状态。已提取到知识图谱中的事实不会被删除。",
+    "undoConfirm": "撤销变更",
+    "undone": "变更已撤销",
+    "undoFailed": "撤销变更失败"
   }
 }

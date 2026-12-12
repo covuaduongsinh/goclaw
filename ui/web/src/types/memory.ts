@@ -58,3 +58,20 @@ export interface EpisodicSearchResult {
   created_at: string;
   session_key: string;
 }
+
+/** One entry of the memory change journal (content fields only present on detail fetch). */
+export interface MemoryRevision {
+  id: string;
+  agent_id: string;
+  user_id?: string;
+  path: string;
+  op: "create" | "update" | "delete" | "archive" | "undo";
+  before_hash?: string;
+  after_hash?: string;
+  before_content?: string;
+  after_content?: string;
+  actor: "agent" | "user" | "system" | "consolidation";
+  actor_ref?: string;
+  run_id?: string;
+  created_at: string;
+}

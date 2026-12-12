@@ -216,8 +216,8 @@ Các bước:
 
 | GĐ | Ngày | PR | Ghi chú |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
+| 1 | 2026-12-12 | #4 (đã merge) | Ẩn bí mật + ngân sách MEMORY.md (lưu tràn vào `memory/archive.md`) + lệnh `goclaw memory scrub`. Lệch: `memory.max_chars` chỉ đọc từ file config (chưa có UI); archive chưa khoá chống ghi đồng thời. |
+| 2 | 2026-12-12 | (PR GĐ2) | Sổ nhật ký `memory_revisions` (PG migration 000101 + SQLite v62), ghi nguyên tử tài liệu+revision qua `JournaledMemoryWriter`, hoàn tác (HTTP + WS `memory.revisions.*`), giữ 90 ngày (`memory.revision_retention_days`), tab "Lịch sử" web (5 ngôn ngữ). **Lệch:** (1) chưa làm "dọn dẹp ban đêm" tuỳ chọn (mặc định tắt, không ảnh hưởng hành vi) — để lại backlog; (2) retention là cấu hình toàn cục, chưa theo từng tenant; (3) test tích hợp PG chỉ biên dịch (không có Docker cục bộ), phần SQLite được chạy thật. |
 | 3 | | | |
 | 4 | | | |
 | 5 | | | |

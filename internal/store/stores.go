@@ -44,6 +44,7 @@ type Stores struct {
 	SubagentTaskRecovery  SubagentTaskRecoveryStore
 	Vault                 VaultStore
 	Episodic              EpisodicStore
+	MemoryRevisions       MemoryRevisionStore
 	EvolutionMetrics      EvolutionMetricsStore
 	EvolutionSuggestions  EvolutionSuggestionStore
 	BitrixPortals         BitrixPortalStore

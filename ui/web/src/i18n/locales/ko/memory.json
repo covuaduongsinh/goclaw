@@ -217,7 +217,46 @@
   },
   "tabs": {
     "documents": "문서",
-    "episodic": "에피소딕 메모리"
+    "episodic": "에피소딕 메모리",
+    "history": "기록"
+  },
+  "history": {
+    "selectAgent": "에이전트를 선택하여 메모리 변경 기록을 확인하세요",
+    "empty": "기록된 변경 사항이 없습니다",
+    "emptyHint": "메모리 문서의 모든 변경 사항이 여기에 기록되며 되돌릴 수 있습니다",
+    "time": "시각",
+    "file": "파일",
+    "change": "변경",
+    "by": "작업자",
+    "scope": "범위",
+    "shared": "공유",
+    "view": "보기",
+    "undo": "되돌리기",
+    "loadMore": "더 보기",
+    "loadFailed": "기록을 불러오지 못했습니다",
+    "op": {
+      "create": "생성됨",
+      "update": "수정됨",
+      "delete": "삭제됨",
+      "archive": "보관됨",
+      "undo": "되돌림"
+    },
+    "actor": {
+      "agent": "에이전트",
+      "user": "사용자",
+      "system": "시스템",
+      "consolidation": "메모리 통합"
+    },
+    "detailTitle": "변경 상세",
+    "before": "변경 전",
+    "after": "변경 후",
+    "notExist": "(존재하지 않았음)",
+    "removed": "(삭제됨)",
+    "undoTitle": "이 변경을 되돌리시겠습니까?",
+    "undoDesc": "파일이 이 변경 이전 상태로 복원됩니다. 이미 지식 그래프에 추출된 사실은 삭제되지 않습니다.",
+    "undoConfirm": "변경 되돌리기",
+    "undone": "변경을 되돌렸습니다",
+    "undoFailed": "변경 되돌리기에 실패했습니다"
   },
   "episodic": {
     "noData": "아직 에피소딕 메모리 없음",
