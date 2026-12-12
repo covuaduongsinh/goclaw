@@ -126,7 +126,9 @@ func (w *episodicWorker) Handle(ctx context.Context, event eventbus.DomainEvent)
 		Payload: &eventbus.EpisodicCreatedPayload{
 			EpisodicID:  ep.ID.String(),
 			SessionKey:  payload.SessionKey,
-			Summary:     summary,
+			// ep.Summary, not summary: the store may have redacted credentials in place and
+			// the semantic/KG worker must never receive the raw text.
+			Summary:     ep.Summary,
 			KeyTopics:   entities,
 			KeyEntities: entities,
 		},

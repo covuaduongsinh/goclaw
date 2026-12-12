@@ -14,6 +14,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/audio"
 	"github.com/nextlevelbuilder/goclaw/internal/bootstrap"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/memoryguard"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
 	"github.com/nextlevelbuilder/goclaw/internal/edition"
 	mcpbridge "github.com/nextlevelbuilder/goclaw/internal/mcp"
@@ -384,7 +385,7 @@ func setupMemoryEmbeddings(
 			type backfiller interface {
 				BackfillEmbeddings(ctx context.Context) (int, error)
 			}
-			if bf, ok := pgStores.Memory.(backfiller); ok {
+			if bf, ok := memoryguard.UnwrapMemory(pgStores.Memory).(backfiller); ok {
 				go func() {
 					bgCtx := context.Background()
 					count, err := bf.BackfillEmbeddings(bgCtx)
@@ -433,7 +434,7 @@ func setupMemoryEmbeddings(
 			if pgStores.Episodic != nil {
 				pgStores.Episodic.SetEmbeddingProvider(embProvider)
 				slog.Info("episodic embeddings enabled", "provider", embProvider.Name())
-				episodicStore, _ = pgStores.Episodic.(*pg.PGEpisodicStore)
+				episodicStore, _ = memoryguard.UnwrapEpisodic(pgStores.Episodic).(*pg.PGEpisodicStore)
 			}
 
 			// Agent create/update embedding hooks require the provider to be wired.
