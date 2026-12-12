@@ -14,7 +14,7 @@ Cập nhật: 2026-12-12. Nguồn sự thật: `2026-12-12-mausbot-tinh-hoa-desi
 
 ## Đã merge
 GĐ1 #4, GĐ2 #5, GĐ3 #6, GĐ4a #7 (phân loại tool + `runguard`), GĐ4b-1 #8 (duyệt lưu bền).
-GĐ4c (sổ cái `run_outward_effects`): xem PR mới nhất trên nhánh `feat/mausbot-gd4c-run-ledger` — chưa qua review độc lập, nên đọc diff kỹ trước khi tin.
+GĐ4c #9 (sổ cái `run_outward_effects`) — đã merge nhưng CHƯA qua review độc lập: nên chạy code-reviewer trên diff của #9 ở phiên mới.
 
 ## Việc còn lại, theo thứ tự đề xuất
 1. **Hoàn thiện GĐ4 (an toàn, làm trước):**
