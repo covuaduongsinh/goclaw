@@ -46,7 +46,8 @@
     "llmCalls": "LLM",
     "toolCalls": "도구",
     "export": "추적 내보내기",
-    "stopRun": "실행 중지"
+    "stopRun": "실행 중지",
+    "downloadNdjson": "NDJSON 다운로드"
   },
   "span": {
     "model": "모델:",

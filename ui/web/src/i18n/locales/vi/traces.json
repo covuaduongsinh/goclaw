@@ -89,7 +89,8 @@
     "llmCalls": "LLM",
     "toolCalls": "công cụ",
     "export": "Xuất trace",
-    "stopRun": "Dừng chạy"
+    "stopRun": "Dừng chạy",
+    "downloadNdjson": "Tải NDJSON"
   },
   "span": {
     "model": "Model:",

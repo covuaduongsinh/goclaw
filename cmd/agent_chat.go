@@ -17,6 +17,7 @@ func agentChatCmd() *cobra.Command {
 		agentName  string
 		message    string
 		sessionKey string
+		jsonOut    bool
 	)
 
 	cmd := &cobra.Command{
@@ -30,22 +31,31 @@ Examples:
   goclaw agent chat -m "What time is it?"    # One-shot message
   goclaw agent chat -s my-session            # Continue a session`,
 		Run: func(cmd *cobra.Command, args []string) {
-			runAgentChat(agentName, message, sessionKey)
+			runAgentChat(agentName, message, sessionKey, jsonOut)
 		},
 	}
 
 	cmd.Flags().StringVarP(&agentName, "name", "n", "default", "agent name")
 	cmd.Flags().StringVarP(&message, "message", "m", "", "one-shot message (omit for interactive mode)")
 	cmd.Flags().StringVarP(&sessionKey, "session", "s", "", "session key (default: auto-generated)")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, "output structured JSON ({reply, run_id, usage, tool_calls, error}) for one-shot -m")
 
 	return cmd
 }
 
-func runAgentChat(agentName, message, sessionKey string) {
+func runAgentChat(agentName, message, sessionKey string, jsonOut bool) {
+	if jsonOut && message == "" {
+		printChatJSON(chatJSONResult{Error: "--json requires --message (-m)"})
+		os.Exit(1)
+	}
 	cfgPath := resolveConfigPath()
 	cfg, err := config.Load(cfgPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error loading config: %v\n", err)
+		if jsonOut {
+			printChatJSON(chatJSONResult{Error: fmt.Sprintf("loading config: %v", err)})
+		} else {
+			fmt.Fprintf(os.Stderr, "Error loading config: %v\n", err)
+		}
 		os.Exit(1)
 	}
 
@@ -62,13 +72,19 @@ func runAgentChat(agentName, message, sessionKey string) {
 	addr := fmt.Sprintf("%s:%d", host, cfg.Gateway.Port)
 
 	if !isGatewayRunning(addr) {
-		fmt.Fprintln(os.Stderr, "Error: the gateway must be running for this command.")
-		fmt.Fprintln(os.Stderr, "Start it first:  goclaw")
+		if jsonOut {
+			printChatJSON(chatJSONResult{Error: "gateway is not running"})
+		} else {
+			fmt.Fprintln(os.Stderr, "Error: the gateway must be running for this command.")
+			fmt.Fprintln(os.Stderr, "Start it first:  goclaw")
+		}
 		os.Exit(1)
 	}
 
-	fmt.Fprintf(os.Stderr, "Connected to gateway at %s\n", addr)
-	runClientMode(cfg, addr, agentName, message, sessionKey)
+	if !jsonOut {
+		fmt.Fprintf(os.Stderr, "Connected to gateway at %s\n", addr)
+	}
+	runClientMode(cfg, addr, agentName, message, sessionKey, jsonOut)
 }
 
 // --- Gateway detection ---

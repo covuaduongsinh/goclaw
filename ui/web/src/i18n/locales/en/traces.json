@@ -89,7 +89,8 @@
     "llmCalls": "LLM",
     "toolCalls": "tool",
     "export": "Export trace",
-    "stopRun": "Stop run"
+    "stopRun": "Stop run",
+    "downloadNdjson": "Download NDJSON"
   },
   "span": {
     "model": "Model:",

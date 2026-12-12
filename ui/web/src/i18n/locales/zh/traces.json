@@ -29,7 +29,8 @@
     "tokens": "令牌：",
     "toolCalls": "工具",
     "export": "导出追踪",
-    "stopRun": "停止运行"
+    "stopRun": "停止运行",
+    "downloadNdjson": "下载 NDJSON"
   },
   "emptyDescription": "暂无追踪记录。当Agent处理请求时将自动记录追踪。",
   "emptyTitle": "暂无追踪",

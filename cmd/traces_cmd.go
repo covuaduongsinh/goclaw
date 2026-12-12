@@ -1,6 +1,10 @@
 package cmd
 
-import "github.com/spf13/cobra"
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+)
 
 const traceExportResponseLimit = 64 << 20
 
@@ -45,17 +49,35 @@ func tracesGetCmd() *cobra.Command {
 }
 
 func tracesExportCmd() *cobra.Command {
-	var filePath string
+	var (
+		filePath string
+		runID    string
+		ndjson   bool
+	)
 	cmd := &cobra.Command{
-		Use:   "export <trace-id>",
-		Short: "Export a gzipped trace tree",
-		Args:  cobra.ExactArgs(1),
+		Use:   "export [trace-id]",
+		Short: "Export a gzipped trace tree or run NDJSON events",
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			requireRunningGatewayHTTP()
+			if ndjson || runID != "" {
+				if runID == "" && len(args) > 0 {
+					runID = args[0]
+				}
+				if runID == "" {
+					return fmt.Errorf("--run <id> is required with --ndjson")
+				}
+				return runTracesExportNDJSON(runID, filePath)
+			}
+			if len(args) == 0 {
+				return fmt.Errorf("trace-id is required (or pass --run <id> --ndjson)")
+			}
 			return runTracesExport(args[0], filePath)
 		},
 	}
-	cmd.Flags().StringVar(&filePath, "file", "", "write gzip export to file (use - for stdout)")
+	cmd.Flags().StringVar(&filePath, "file", "", "write export to file (use - for stdout)")
+	cmd.Flags().StringVar(&runID, "run", "", "run ID for NDJSON event export")
+	cmd.Flags().BoolVar(&ndjson, "ndjson", false, "export normalized run events as NDJSON")
 	return cmd
 }
 
