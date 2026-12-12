@@ -12,6 +12,9 @@ type ContextState struct {
 	SkillsSummary  string
 	TeamContext    string // team workspace context injected for team runs
 	MemorySection  string // L0 auto-injected memory context for system prompt
+	// RecallAnchor is the content of the user message the memory block rides on in "user" placement
+	// (recorded when the section is injected, so later flushes of pending hints cannot move it).
+	RecallAnchor string
 	Summary        string // session summary for context continuity
 	HadBootstrap   bool
 	OverheadTokens int // system prompt + tool schemas, in BudgetCounter units

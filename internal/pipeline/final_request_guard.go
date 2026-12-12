@@ -43,7 +43,7 @@ func (s *ThinkStage) buildChatRequest(state *RunState, toolDefs []providers.Tool
 		providers.OptMaxTokens: s.deps.Config.MaxTokens,
 	}
 	return providers.ChatRequest{
-		Messages: state.Messages.All(),
+		Messages: s.withRecallBlock(state, state.Messages.All()),
 		Tools:    toolDefs,
 		Model:    state.Model,
 		Options:  options,
@@ -212,6 +212,10 @@ func (s *ThinkStage) pruneForFinalRequestBudget(state *RunState, estimate FinalR
 	}
 	fixedMessages := []providers.Message{state.Messages.System()}
 	fixedMessages = append(fixedMessages, state.Messages.Pending()...)
+	if block := recallBlock(state, s.deps.RecallPlacementUser); block != "" {
+		// In "user" placement the block is not in history/system but still counts against the request.
+		fixedMessages = append(fixedMessages, providers.Message{Role: "user", Content: block})
+	}
 	fixedMessageTokens, _, err := countBudgetInput(s.deps, state.Model, providers.ChatRequest{Messages: fixedMessages})
 	if err != nil {
 		fixedMessageTokens = countRequestMessages(s.deps, state.Model, fixedMessages)
@@ -262,6 +266,11 @@ func (s *ThinkStage) shrinkMemoryForFinalRequestBudget(state *RunState) bool {
 	section := strings.TrimSpace(state.Context.MemorySection)
 	if section == "" {
 		return false
+	}
+	if s.deps.RecallPlacementUser {
+		// The block only exists on the outgoing copy; dropping the section removes it next build.
+		state.Context.MemorySection = ""
+		return true
 	}
 	sys := state.Messages.System()
 	content := sys.Content

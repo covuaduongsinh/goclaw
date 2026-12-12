@@ -174,9 +174,12 @@ func (s *ContextStage) Execute(ctx context.Context, state *RunState) error {
 		section, err := s.deps.AutoInject(ctx, state.Input.Message, state.Input.UserID, recentCtx)
 		if err == nil && section != "" {
 			state.Context.MemorySection = section
-			sys := state.Messages.System()
-			sys.Content += "\n\n" + section
-			state.Messages.SetSystem(sys)
+			state.Context.RecallAnchor = lastUserContent(state.Messages.History())
+			if !s.deps.RecallPlacementUser { // "user" placement adds it to the request's user message instead
+				sys := state.Messages.System()
+				sys.Content += "\n\n" + section
+				state.Messages.SetSystem(sys)
+			}
 		}
 	}
 
