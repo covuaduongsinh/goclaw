@@ -401,5 +401,6 @@ func init() {
 		MsgApprovalGrantedChat: "✅ %s was approved; continuing.",
 		MsgApprovalDeniedChat: "⛔ %s was denied by an approver.",
 		MsgApprovalExpiredChat: "⌛ The approval request for %s expired and was not performed.",
+		MsgApprovalLinkChat:    "⏳ Approval needed for %s (%s). Review in Web UI: %s",
 	})
 }

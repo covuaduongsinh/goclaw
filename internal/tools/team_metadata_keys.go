@@ -24,6 +24,7 @@ const (
 	MetaToAgent             = "to_agent"
 	MetaToAgentDisplay      = "to_agent_display"
 	MetaTeamTaskID          = "team_task_id"
+	MetaDispatchCount       = "dispatch_count"
 	MetaTeamID              = "team_id"
 	MetaTeamWorkspace       = "team_workspace"
 	MetaLeaderAgentID       = "leader_agent_id"

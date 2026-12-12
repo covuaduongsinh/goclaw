@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
@@ -31,7 +32,8 @@ type TeamToolManager struct {
 	teamStore     store.TeamStore
 	agentStore    store.AgentStore
 	msgBus        *bus.MessageBus
-	dataDir       string   // base data directory for workspace path resolution
+	dataDir       string // base data directory for workspace path resolution
+	runEffects    runguard.Ledger
 	teamCache     sync.Map // agentID (uuid.UUID) → *teamCacheEntry
 	agentCache    sync.Map // agentID (uuid.UUID) → *agentCacheEntry
 	agentKeyCache sync.Map // agentKey (string) → *agentCacheEntry
@@ -40,6 +42,13 @@ type TeamToolManager struct {
 func NewTeamToolManager(teamStore store.TeamStore, agentStore store.AgentStore, msgBus *bus.MessageBus, dataDir string) *TeamToolManager {
 	return &TeamToolManager{teamStore: teamStore, agentStore: agentStore, msgBus: msgBus, dataDir: dataDir}
 }
+
+// SetRunEffects installs the durable replay ledger used to block re-dispatching
+// team tasks whose previous attempt already performed an outward action.
+func (m *TeamToolManager) SetRunEffects(l runguard.Ledger) { m.runEffects = l }
+
+// RunEffects returns the durable replay ledger, or nil if unset.
+func (m *TeamToolManager) RunEffects() runguard.Ledger { return m.runEffects }
 
 // ============================================================
 // TeamToolBackend exported wrappers

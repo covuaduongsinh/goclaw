@@ -421,4 +421,5 @@ const (
 	MsgApprovalGrantedChat = "approval.granted_chat"
 	MsgApprovalDeniedChat = "approval.denied_chat"
 	MsgApprovalExpiredChat = "approval.expired_chat"
+	MsgApprovalLinkChat    = "approval.link_chat"
 )

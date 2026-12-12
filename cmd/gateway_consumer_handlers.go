@@ -14,6 +14,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/safego"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/sessions"
@@ -263,6 +264,13 @@ func handleTeammateMessage(
 	// The post-turn goroutine reads these flags to decide auto-complete vs skip.
 	taskActionFlags := &tools.TaskActionFlags{}
 	schedCtx := tools.WithTaskActionFlags(ctx, taskActionFlags)
+	if deps.RunEffects != nil && taskIDStr != "" {
+		dc := msg.Metadata[tools.MetaDispatchCount]
+		if dc == "" {
+			dc = "1"
+		}
+		schedCtx = runguard.WithTracker(schedCtx, runguard.NewDurableTracker(ctx, deps.RunEffects, fmt.Sprintf("task:%s:%s", taskIDStr, dc)))
+	}
 
 	outCh := deps.Sched.Schedule(schedCtx, scheduler.LaneTeam, agent.RunRequest{
 		SessionKey:      sessionKey,

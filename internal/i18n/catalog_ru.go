@@ -400,5 +400,6 @@ func init() {
 		MsgApprovalGrantedChat: "✅ %s подтверждено, продолжаю.",
 		MsgApprovalDeniedChat: "⛔ %s отклонено подтверждающим.",
 		MsgApprovalExpiredChat: "⌛ Запрос на подтверждение %s истёк, действие не выполнено.",
+		MsgApprovalLinkChat:    "⏳ Требуется подтверждение %s (%s). Откройте Web UI: %s",
 	})
 }

@@ -83,6 +83,7 @@ type Manager struct {
 	mu                  sync.RWMutex
 	contactCollector    *store.ContactCollector
 	systemMessages      *systemmessages.Resolver
+	approvalDecider     ApprovalDecider
 }
 
 type asyncTask struct {
@@ -223,6 +224,43 @@ func (m *Manager) GetChannel(name string) (Channel, bool) {
 	return channel, ok
 }
 
+// SetApprovalDecider registers the callback used by ApprovalCardChannel implementations
+// when an approver clicks Approve or Deny on a channel card.
+func (m *Manager) SetApprovalDecider(fn ApprovalDecider) {
+	m.mu.Lock()
+	m.approvalDecider = fn
+	chs := make([]Channel, 0, len(m.channels))
+	for _, ch := range m.channels {
+		chs = append(chs, ch)
+	}
+	m.mu.Unlock()
+	for _, ch := range chs {
+		if acc, ok := ch.(ApprovalCardChannel); ok {
+			acc.SetApprovalDecider(fn)
+		}
+	}
+}
+
+// SendApprovalCard delivers an interactive approval card if channelName supports it.
+// Returns true if the card was delivered; false if the channel does not support cards or failed.
+func (m *Manager) SendApprovalCard(ctx context.Context, channelName, chatID string, card ApprovalCard) bool {
+	m.mu.RLock()
+	ch, ok := m.channels[channelName]
+	m.mu.RUnlock()
+	if !ok {
+		return false
+	}
+	acc, ok := ch.(ApprovalCardChannel)
+	if !ok {
+		return false
+	}
+	if err := acc.SendApprovalCard(ctx, chatID, card); err != nil {
+		slog.Warn("approval.channel_card_failed", "channel", channelName, "chat_id", chatID, "error", err)
+		return false
+	}
+	return true
+}
+
 // ClearGroupApproval removes a chat from a channel's in-memory pairing
 // approval cache (BaseChannel.approvedGroups). Used when a group pairing is
 // revoked so the bot re-enters the pairing gate on the next message instead of
@@ -282,6 +320,11 @@ func (m *Manager) RegisterChannel(name string, channel Channel) {
 			SetSystemMessages(*systemmessages.Resolver)
 		}); ok {
 			sm.SetSystemMessages(m.systemMessages)
+		}
+	}
+	if m.approvalDecider != nil {
+		if acc, ok := channel.(ApprovalCardChannel); ok {
+			acc.SetApprovalDecider(m.approvalDecider)
 		}
 	}
 	m.channels[name] = channel

@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,7 +51,8 @@ type Channel struct {
 	stopCh          chan struct{}
 	httpServer      *http.Server
 	wsClient        *WSClient
-	audioMgr        *audio.Manager // unified STT via audio.Manager (nil = no STT)
+	audioMgr        *audio.Manager          // unified STT via audio.Manager (nil = no STT)
+	approvalDecider atomic.Pointer[channels.ApprovalDecider] // callback for interactive approval card buttons
 	// pairingService, pairingDebounce, approvedGroups, groupHistory, historyLimit
 	// are inherited from channels.BaseChannel.
 }
@@ -273,8 +275,11 @@ func (a *wsEventAdapter) HandleEvent(ctx context.Context, payload []byte) error 
 		slog.Debug("feishu ws: parse event failed", "error", err)
 		return fmt.Errorf("parse event: %w", err)
 	}
-	if event.Header.EventType == "im.message.receive_v1" {
+	switch event.Header.EventType {
+	case "im.message.receive_v1":
 		a.ch.handleMessageEventFrom(ctx, &event, "websocket")
+	case "card.action.trigger":
+		a.ch.handleCardActionEvent(ctx, payload)
 	}
 	return nil
 }

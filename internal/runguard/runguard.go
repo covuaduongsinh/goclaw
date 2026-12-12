@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"time"
 )
 
 // ErrInterrupted marks a run that failed after performing an outward action. It is returned
@@ -78,7 +79,10 @@ func (t *Tracker) MarkOutward(tool string) {
 	t.tools = append(t.tools, tool)
 	t.mu.Unlock()
 	if t.ledger != nil {
-		if err := t.ledger.Record(t.ledgerCtx, t.logicalID, tool); err != nil {
+		recCtx, cancel := context.WithTimeout(t.ledgerCtx, 5*time.Second)
+		err := t.ledger.Record(recCtx, t.logicalID, tool)
+		cancel()
+		if err != nil {
 			slog.Warn("runguard.ledger_record_failed", "logical_id", t.logicalID, "tool", tool, "error", err)
 		}
 	}
