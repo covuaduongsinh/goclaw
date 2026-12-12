@@ -94,6 +94,7 @@ export interface MemoryConfig {
   vector_weight?: number;
   text_weight?: number;
   min_score?: number;
+  recall_placement?: "system" | "user";
   dreaming?: DreamingConfig | null;
 }
 

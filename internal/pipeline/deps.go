@@ -49,6 +49,12 @@ type PipelineDeps struct {
 	// Empty recentContext = legacy single-message search semantics.
 	AutoInject func(ctx context.Context, userMessage, userID, recentContext string) (string, error)
 
+	// RecallPlacementUser moves the auto-injected memory block out of the system prompt and onto
+	// the current user message of the outgoing request (memory.recall_placement = "user"), so the
+	// system prompt + tool schemas stay byte-stable between turns and hit the provider prompt cache.
+	// The block is added to a copy at request-build time and never stored in history.
+	RecallPlacementUser bool
+
 	// InjectContext sets up agent/tenant/user/workspace/tool context values.
 	// Wraps injectContext() for v3 pipeline. Called once at ContextStage start.
 	InjectContext func(ctx context.Context, input *RunInput) (context.Context, error)

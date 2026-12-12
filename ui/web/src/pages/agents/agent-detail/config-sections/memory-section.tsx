@@ -99,6 +99,17 @@ export function MemorySection({ value, onChange }: MemorySectionProps) {
             />
           </div>
         </div>
+        <div className="space-y-2">
+          <InfoLabel tip={t(`${s}.recallPlacementTip`)}>{t(`${s}.recallPlacement`)}</InfoLabel>
+          <select
+            value={value.recall_placement ?? "system"}
+            onChange={(e) => onChange({ ...value, recall_placement: e.target.value as "system" | "user" })}
+            className="h-9 w-full rounded-md border bg-background px-3 text-base md:text-sm cursor-pointer"
+          >
+            <option value="system">{t(`${s}.recallPlacementSystem`)}</option>
+            <option value="user">{t(`${s}.recallPlacementUser`)}</option>
+          </select>
+        </div>
         {/* Phase 8 — Dreaming worker per-agent overrides.
             Nested inside memory since dreaming is memory consolidation.
             All fields optional; nil = use backend defaults. */}

@@ -390,6 +390,7 @@ type MemoryConfig struct {
 	TextWeight            float64 `json:"text_weight,omitempty"`             // hybrid search FTS weight (default 0.3)
 	MinScore              float64 `json:"min_score,omitempty"`               // minimum relevance score (default 0.35)
 	RevisionRetentionDays int     `json:"revision_retention_days,omitempty"` // memory journal retention (default 90; <0 = keep forever)
+	RecallPlacement       string  `json:"recall_placement,omitempty"`       // "system" (default) | "user": where the auto-recalled memory block goes (user = prompt-cache friendly)
 	MaxChars              int     `json:"max_chars,omitempty"`               // MEMORY.md write-time budget in bytes (default 20000); overflow goes to memory/archive.md
 
 	// Dreaming configures the episodic → long-term consolidation worker.

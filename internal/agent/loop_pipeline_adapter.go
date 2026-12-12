@@ -100,7 +100,8 @@ func (l *Loop) buildPipelineDeps(req *RunRequest, bridgeRS *runState) pipeline.P
 
 		// V3 auto-inject: episodic memory L0 injection into system prompt.
 		// Captures agent/tenant context via closure for store scoping.
-		AutoInject: l.makeAutoInjectCallback(req),
+		AutoInject:          l.makeAutoInjectCallback(req),
+		RecallPlacementUser: l.recallPlacementUser(req),
 
 		// Context injection + session history
 		InjectContext:      cb.injectContext,

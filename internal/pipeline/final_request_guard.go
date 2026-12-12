@@ -43,7 +43,7 @@ func (s *ThinkStage) buildChatRequest(state *RunState, toolDefs []providers.Tool
 		providers.OptMaxTokens: s.deps.Config.MaxTokens,
 	}
 	return providers.ChatRequest{
-		Messages: state.Messages.All(),
+		Messages: s.withRecallBlock(state, state.Messages.All()),
 		Tools:    toolDefs,
 		Model:    state.Model,
 		Options:  options,
@@ -262,6 +262,11 @@ func (s *ThinkStage) shrinkMemoryForFinalRequestBudget(state *RunState) bool {
 	section := strings.TrimSpace(state.Context.MemorySection)
 	if section == "" {
 		return false
+	}
+	if s.deps.RecallPlacementUser {
+		// The block only exists on the outgoing copy; dropping the section removes it next build.
+		state.Context.MemorySection = ""
+		return true
 	}
 	sys := state.Messages.System()
 	content := sys.Content
