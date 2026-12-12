@@ -129,5 +129,23 @@
     "saveFailed": "자격 증명 저장 실패",
     "deleteFailed": "자격 증명 삭제 실패",
     "mergeHint": "채팅 사용자(Telegram, Discord 등)는 연락처 페이지를 통해 먼저 테넌트 사용자로 병합되어야 사용자별 자격 증명을 가질 수 있습니다."
+  },
+  "composio": {
+    "title": "Composio 연동",
+    "description": "Composio MCP를 통해 500개 이상의 오피스 앱(Gmail, Sheets, Drive, Calendar...)을 연결합니다.",
+    "enabled": "Composio 활성화",
+    "apiKey": "Composio API Key",
+    "apiKeySet": "설정됨 (숨김)",
+    "toolkits": "활성화된 툴킷 (쉼표로 구분)",
+    "authConfigs": "Auth Config ID (줄당 toolkit=ac_id)",
+    "save": "설정 저장",
+    "saved": "Composio 설정이 저장되었습니다",
+    "connectedApps": "내 연결된 앱",
+    "connectToolkit": "툴킷 이름 (예: gmail)",
+    "connectBtn": "앱 연결",
+    "sharedAccounts": "부서 공용 계정",
+    "sharedName": "계정 이름 (예: sales)",
+    "connectShared": "공용 연결 링크 생성",
+    "noAccounts": "연결된 계정이 없습니다."
   }
 }

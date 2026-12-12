@@ -2514,3 +2514,26 @@ CREATE TABLE IF NOT EXISTS cron_occurrences (
     UNIQUE (job_id, scheduled_for)
 );
 CREATE INDEX IF NOT EXISTS idx_cron_occ_tenant_job ON cron_occurrences(tenant_id, job_id, scheduled_for DESC);
+
+-- Tables: composio_settings & composio_accounts (GĐ6)
+CREATE TABLE IF NOT EXISTS composio_settings (
+    tenant_id         TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    api_key_encrypted TEXT NOT NULL DEFAULT '',
+    enabled           INTEGER NOT NULL DEFAULT 0,
+    enabled_toolkits  TEXT NOT NULL DEFAULT '[]',
+    auth_configs      TEXT NOT NULL DEFAULT '{}',
+    updated_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS composio_accounts (
+    id                   TEXT NOT NULL PRIMARY KEY,
+    tenant_id            TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id              VARCHAR(255) NOT NULL,
+    toolkit              VARCHAR(100) NOT NULL,
+    composio_account_ref VARCHAR(255) NOT NULL DEFAULT '',
+    status               VARCHAR(32) NOT NULL DEFAULT 'pending',
+    created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (tenant_id, user_id, toolkit)
+);
+CREATE INDEX IF NOT EXISTS idx_composio_accounts_tenant_user ON composio_accounts(tenant_id, user_id);
