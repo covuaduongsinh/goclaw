@@ -880,7 +880,7 @@
       "minScore": "Min Score",
       "minScoreTip": "Minimum relevance score for search results.",
       "recallPlacement": "Recall placement",
-      "recallPlacementTip": "Where recalled memory goes. 'User message' keeps the system prompt identical between turns so provider prompt caching works (Claude CLI / ACP ignore this).",
+      "recallPlacementTip": "Where recalled memory goes. 'User message' keeps the system prompt stable between turns, which helps providers with automatic prefix caching (OpenAI-compatible, Codex, DeepSeek, Gemini); no gain on Anthropic native. Claude CLI / ACP ignore this.",
       "recallPlacementSystem": "System prompt (default)",
       "recallPlacementUser": "User message (cache-friendly)",
       "vectorWeight": "Vector Weight",

@@ -1,6 +1,10 @@
 package agent
 
-import "github.com/nextlevelbuilder/goclaw/internal/providers"
+import (
+	"strings"
+
+	"github.com/nextlevelbuilder/goclaw/internal/providers"
+)
 
 // recallPlacementUser reports whether this run puts the recalled memory block on the user message
 // (memory.recall_placement = "user"). Claude CLI and ACP manage their own prompt, so the flag is
@@ -28,4 +32,18 @@ func selfManagedPrompt(p providers.Provider) bool {
 		}
 	}
 	return false
+}
+
+// stripMemoryContextBlock removes a leading <memory_context>…</memory_context> block (added to the
+// user message by recall_placement=user) so heuristics read what the user actually typed.
+func stripMemoryContextBlock(s string) string {
+	const open, closeTag = "<memory_context>", "</memory_context>"
+	t := strings.TrimLeft(s, " \t\r\n")
+	if !strings.HasPrefix(t, open) {
+		return s
+	}
+	if i := strings.Index(t, closeTag); i >= 0 {
+		return strings.TrimLeft(t[i+len(closeTag):], " \t\r\n")
+	}
+	return s
 }

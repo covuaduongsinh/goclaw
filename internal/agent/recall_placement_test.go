@@ -30,3 +30,22 @@ func TestRecallPlacementUser_ConfigAndProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestStripMemoryContextBlock(t *testing.T) {
+	in := "<memory_context>\n## Memory Context\nAnh Nam giao việc báo cáo\n</memory_context>\n\nchào bạn"
+	if got := stripMemoryContextBlock(in); got != "chào bạn" {
+		t.Fatalf("got %q", got)
+	}
+	for _, s := range []string{"plain", "<memory_context>unterminated", "x <memory_context>a</memory_context>"} {
+		if got := stripMemoryContextBlock(s); got != s {
+			t.Fatalf("%q must be untouched, got %q", s, got)
+		}
+	}
+	req := providers.ChatRequest{
+		Tools:    []providers.ToolDefinition{{Function: &providers.ToolFunctionSchema{Name: "mcp_bx24__search"}}},
+		Messages: []providers.Message{{Role: "user", Content: in}},
+	}
+	if shouldRetryTaskMCP(req) {
+		t.Fatal("memory text mentioning 'việc' must not trigger the task retry")
+	}
+}

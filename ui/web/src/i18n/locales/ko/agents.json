@@ -837,7 +837,7 @@
       "minScore": "최소 점수",
       "minScoreTip": "검색 결과의 최소 관련성 점수입니다.",
       "recallPlacement": "회상 위치",
-      "recallPlacementTip": "회상된 메모리를 넣을 위치입니다. '사용자 메시지'는 턴 간 시스템 프롬프트를 동일하게 유지해 제공자 프롬프트 캐시를 활용합니다 (Claude CLI / ACP는 무시).",
+      "recallPlacementTip": "회상된 메모리를 넣을 위치입니다. '사용자 메시지'는 턴 간 시스템 프롬프트를 안정적으로 유지해 자동 프리픽스 캐시를 쓰는 제공자(OpenAI 호환, Codex, DeepSeek, Gemini)에 유리하며 Anthropic 네이티브는 이득이 없습니다. Claude CLI / ACP는 무시합니다.",
       "recallPlacementSystem": "시스템 프롬프트 (기본)",
       "recallPlacementUser": "사용자 메시지 (캐시 친화)",
       "vectorWeight": "벡터 가중치",

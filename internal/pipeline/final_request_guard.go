@@ -212,6 +212,10 @@ func (s *ThinkStage) pruneForFinalRequestBudget(state *RunState, estimate FinalR
 	}
 	fixedMessages := []providers.Message{state.Messages.System()}
 	fixedMessages = append(fixedMessages, state.Messages.Pending()...)
+	if block := recallBlock(state, s.deps.RecallPlacementUser); block != "" {
+		// In "user" placement the block is not in history/system but still counts against the request.
+		fixedMessages = append(fixedMessages, providers.Message{Role: "user", Content: block})
+	}
 	fixedMessageTokens, _, err := countBudgetInput(s.deps, state.Model, providers.ChatRequest{Messages: fixedMessages})
 	if err != nil {
 		fixedMessageTokens = countRequestMessages(s.deps, state.Model, fixedMessages)

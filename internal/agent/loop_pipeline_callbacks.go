@@ -670,7 +670,7 @@ func shouldRetryTaskMCP(chatReq providers.ChatRequest) bool {
 	lastUser := ""
 	for i := len(chatReq.Messages) - 1; i >= 0; i-- {
 		if chatReq.Messages[i].Role == "user" {
-			lastUser = strings.ToLower(strings.TrimSpace(chatReq.Messages[i].Content))
+			lastUser = strings.ToLower(strings.TrimSpace(stripMemoryContextBlock(chatReq.Messages[i].Content)))
 			break
 		}
 	}

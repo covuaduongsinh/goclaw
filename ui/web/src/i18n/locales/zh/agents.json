@@ -865,7 +865,7 @@
       "minScore": "最低分数",
       "minScoreTip": "搜索结果的最低相关性分数阈值。",
       "recallPlacement": "召回位置",
-      "recallPlacementTip": "召回的记忆放置的位置。选择“用户消息”可使系统提示在各轮之间保持一致，从而利用提供商的提示缓存（Claude CLI / ACP 会忽略此设置）。",
+      "recallPlacementTip": "召回的记忆放置的位置。选择“用户消息”可使系统提示在各轮之间保持稳定，对自动前缀缓存的提供商有利（OpenAI 兼容、Codex、DeepSeek、Gemini）；Anthropic 原生无收益。Claude CLI / ACP 会忽略此设置。",
       "recallPlacementSystem": "系统提示（默认）",
       "recallPlacementUser": "用户消息（利于缓存）",
       "vectorWeight": "向量权重",
