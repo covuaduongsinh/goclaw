@@ -89,7 +89,8 @@
     "llmCalls": "LLM",
     "toolCalls": "инструмент",
     "export": "Экспортировать трассировку",
-    "stopRun": "Остановить запуск"
+    "stopRun": "Остановить запуск",
+    "downloadNdjson": "Скачать NDJSON"
   },
   "span": {
     "model": "Модель:",

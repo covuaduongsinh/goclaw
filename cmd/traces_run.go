@@ -56,6 +56,25 @@ func runTracesExport(traceID, filePath string) error {
 	return nil
 }
 
+func runTracesExportNDJSON(runID, filePath string) error {
+	raw, status, err := gatewayHTTPDoRawWithLimit(http.MethodGet, runEventsNDJSONPath(runID), nil, traceExportResponseLimit)
+	if err != nil {
+		return err
+	}
+	if status >= 400 {
+		return parseHTTPError(raw, status)
+	}
+	if filePath == "" || filePath == "-" {
+		_, err = os.Stdout.Write(raw)
+		return err
+	}
+	if err := os.WriteFile(filePath, raw, 0o600); err != nil {
+		return err
+	}
+	fmt.Printf("Exported run NDJSON to %s\n", filePath)
+	return nil
+}
+
 func runTracesFollow(opts traceFollowOptions) error {
 	if err := validateTraceOutputFormat(); err != nil {
 		return err

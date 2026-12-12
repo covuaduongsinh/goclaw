@@ -3,7 +3,7 @@ COMMIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 LDFLAGS  = -s -w -X github.com/nextlevelbuilder/goclaw/cmd.Version=$(VERSION) -X github.com/nextlevelbuilder/goclaw/cmd.CommitSHA=$(COMMIT_SHA)
 BINARY   = goclaw
 
-.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web dev migrate setup ci desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing
+.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web dev migrate setup ci desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing test-evals
 
 # Build backend only (API-only, no embedded web UI)
 build:
@@ -108,6 +108,10 @@ test-scenarios:
 
 # Critical tests (P0 + P1) - run before merge
 test-critical: test-invariants test-contracts
+
+# Offline invariant & room-router fixture evals (no external LLM/DB required)
+test-evals:
+	go test -v ./tests/evals/... ./internal/roomrouter/...
 
 # ── Agent Hooks targets (phase 4) ──
 # Requires TEST_DATABASE_URL pointing at a pgvector:pg18 container on :5433

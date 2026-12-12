@@ -15,6 +15,7 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
 	"github.com/nextlevelbuilder/goclaw/internal/permissions"
+	"github.com/nextlevelbuilder/goclaw/internal/runevents"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
@@ -40,6 +41,7 @@ func (h *TracesHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/traces/{traceID}/export", h.authMiddleware(h.handleExport))
 	mux.HandleFunc("GET /v1/traces/{traceID}", h.authMiddleware(h.handleGet))
 	mux.HandleFunc("GET /v1/runs/{runID}/timeline", h.authMiddleware(h.handleRunTimeline))
+	mux.HandleFunc("GET /v1/runs/{runID}/events.ndjson", h.authMiddleware(h.handleRunEventsNDJSON))
 	mux.HandleFunc("GET /v1/costs/summary", h.authMiddleware(h.handleCostSummary))
 }
 
@@ -385,6 +387,62 @@ func (h *TracesHandler) handleRunTimeline(w http.ResponseWriter, r *http.Request
 		"limit":       opts.Limit,
 		"offset":      opts.Offset,
 	})
+}
+
+func (h *TracesHandler) handleRunEventsNDJSON(w http.ResponseWriter, r *http.Request) {
+	locale := store.LocaleFromContext(r.Context())
+	if h.runTimeline == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": i18n.T(locale, i18n.MsgRunTimelineUnavailable)})
+		return
+	}
+	runID := strings.TrimSpace(r.PathValue("runID"))
+	if runID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgRequired, "run_id")})
+		return
+	}
+	items, err := h.runTimeline.ListRunTimelineItems(r.Context(), store.RunTimelineListOpts{
+		RunID:      runID,
+		SessionKey: r.URL.Query().Get("session_key"),
+		Limit:      500,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	auth := resolveAuth(r)
+	if !permissions.HasMinRole(auth.Role, permissions.RoleAdmin) {
+		callerID := store.UserIDFromContext(r.Context())
+		items = filterTimelineItemsByUser(items, callerID)
+	}
+
+	var spans []store.SpanData
+	if h.tracing != nil {
+		seenTraces := make(map[uuid.UUID]bool)
+		for _, it := range items {
+			if it.TraceID != nil && !seenTraces[*it.TraceID] {
+				seenTraces[*it.TraceID] = true
+				if trSpans, serr := h.tracing.GetTraceSpans(r.Context(), *it.TraceID); serr != nil {
+					slog.Warn("traces.ndjson_get_spans_failed", "run_id", runID, "trace_id", *it.TraceID, "error", serr)
+				} else {
+					spans = append(spans, trSpans...)
+				}
+			}
+		}
+	}
+
+	safeRunID := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.' {
+			return r
+		}
+		return '_'
+	}, runID)
+	events := runevents.BuildFromTimelineAndSpans(runID, items, spans)
+	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"run-%s.ndjson\"", safeRunID))
+	w.WriteHeader(http.StatusOK)
+	if err := runevents.WriteNDJSON(w, events); err != nil {
+		slog.Warn("traces.ndjson_write_failed", "run_id", runID, "error", err)
+	}
 }
 
 func filterTimelineItemsByUser(items []store.RunTimelineItem, userID string) []store.RunTimelineItem {

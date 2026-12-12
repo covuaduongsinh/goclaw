@@ -15,19 +15,40 @@ import (
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
 
-func runClientMode(cfg *config.Config, addr, agentName, message, sessionKey string) {
+type chatJSONResult struct {
+	Reply     string         `json:"reply"`
+	RunID     string         `json:"run_id,omitempty"`
+	Usage     map[string]any `json:"usage,omitempty"`
+	ToolCalls []string       `json:"tool_calls,omitempty"`
+	Error     string         `json:"error,omitempty"`
+}
+
+func printChatJSON(res chatJSONResult) {
+	b, _ := json.Marshal(res)
+	fmt.Println(string(b))
+}
+
+func runClientMode(cfg *config.Config, addr, agentName, message, sessionKey string, jsonOut bool) {
 	wsURL := fmt.Sprintf("ws://%s/ws", addr)
 
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "WebSocket connect failed: %v\n", err)
+		if jsonOut {
+			printChatJSON(chatJSONResult{Error: fmt.Sprintf("websocket connect failed: %v", err)})
+		} else {
+			fmt.Fprintf(os.Stderr, "WebSocket connect failed: %v\n", err)
+		}
 		os.Exit(1)
 	}
 	defer conn.Close()
 
 	// Authenticate
 	if err := wsConnect(conn, cfg.Gateway.Token); err != nil {
-		fmt.Fprintf(os.Stderr, "Gateway auth failed: %v\n", err)
+		if jsonOut {
+			printChatJSON(chatJSONResult{Error: fmt.Sprintf("gateway auth failed: %v", err)})
+		} else {
+			fmt.Fprintf(os.Stderr, "Gateway auth failed: %v\n", err)
+		}
 		os.Exit(1)
 	}
 
@@ -35,12 +56,21 @@ func runClientMode(cfg *config.Config, addr, agentName, message, sessionKey stri
 
 	if message != "" {
 		// One-shot mode
-		resp, err := wsChatSend(conn, agentName, sessionKey, message)
+		res, err := wsChatSend(conn, agentName, sessionKey, message, !jsonOut)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			if jsonOut {
+				res.Error = err.Error()
+				printChatJSON(res)
+			} else {
+				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			}
 			os.Exit(1)
 		}
-		fmt.Println(resp)
+		if jsonOut {
+			printChatJSON(res)
+		} else {
+			fmt.Println(res.Reply)
+		}
 		return
 	}
 
@@ -69,12 +99,12 @@ func runClientMode(cfg *config.Config, addr, agentName, message, sessionKey stri
 			continue
 		}
 
-		resp, err := wsChatSend(conn, agentName, sessionKey, input)
+		res, err := wsChatSend(conn, agentName, sessionKey, input, true)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n\n", err)
 			continue
 		}
-		fmt.Printf("\n%s\n\n", resp)
+		fmt.Printf("\n%s\n\n", res.Reply)
 	}
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintf(os.Stderr, "Input error: %v\n", err)
@@ -119,8 +149,8 @@ func wsConnect(conn *websocket.Conn, token string) error {
 }
 
 // wsChatSend sends a chat.send RPC and waits for the response,
-// displaying events (tool calls, chunks) in real-time.
-func wsChatSend(conn *websocket.Conn, agentID, sessionKey, message string) (string, error) {
+// optionally displaying streaming events (tool calls, chunks) in real-time.
+func wsChatSend(conn *websocket.Conn, agentID, sessionKey, message string, displayStream bool) (chatJSONResult, error) {
 	reqID := uuid.NewString()[:8]
 	params, _ := json.Marshal(map[string]any{
 		"message":    message,
@@ -137,15 +167,15 @@ func wsChatSend(conn *websocket.Conn, agentID, sessionKey, message string) (stri
 	}
 
 	if err := conn.WriteJSON(reqFrame); err != nil {
-		return "", fmt.Errorf("send chat: %w", err)
+		return chatJSONResult{}, fmt.Errorf("send chat: %w", err)
 	}
 
 	// Read frames until we get our response
-	var finalContent string
+	var out chatJSONResult
 	for {
 		_, rawMsg, err := conn.ReadMessage()
 		if err != nil {
-			return "", fmt.Errorf("read: %w", err)
+			return out, fmt.Errorf("read: %w", err)
 		}
 
 		frameType, _ := protocol.ParseFrameType(rawMsg)
@@ -161,24 +191,51 @@ func wsChatSend(conn *websocket.Conn, agentID, sessionKey, message string) (stri
 			}
 			if !resp.OK {
 				if resp.Error != nil {
-					return "", fmt.Errorf("agent error: %s", resp.Error.Message)
+					return out, fmt.Errorf("agent error: %s", resp.Error.Message)
 				}
-				return "", fmt.Errorf("agent error (unknown)")
+				return out, fmt.Errorf("agent error (unknown)")
 			}
-			// Extract content from payload
 			if payload, ok := resp.Payload.(map[string]any); ok {
+				if cancelled, _ := payload["cancelled"].(bool); cancelled {
+					return out, fmt.Errorf("run cancelled")
+				}
 				if content, ok := payload["content"].(string); ok && content != "" {
-					finalContent = content
+					out.Reply = content
+				}
+				if runID, ok := payload["runId"].(string); ok && runID != "" {
+					out.RunID = runID
+				} else if runID, ok := payload["run_id"].(string); ok && runID != "" {
+					out.RunID = runID
+				}
+				if usage, ok := payload["usage"].(map[string]any); ok {
+					out.Usage = usage
 				}
 			}
-			return finalContent, nil
+			return out, nil
 
 		case protocol.FrameTypeEvent:
 			var evt protocol.EventFrame
 			if err := json.Unmarshal(rawMsg, &evt); err != nil {
 				continue
 			}
-			handleCLIEvent(evt)
+			if evt.Event == protocol.EventAgent {
+				if pMap, ok := evt.Payload.(map[string]any); ok {
+					if evtType, _ := pMap["type"].(string); evtType == protocol.AgentEventToolCall {
+						if p, ok := pMap["payload"].(map[string]any); ok {
+							name, _ := p["toolName"].(string)
+							if name == "" {
+								name, _ = p["name"].(string)
+							}
+							if name != "" {
+								out.ToolCalls = append(out.ToolCalls, name)
+							}
+						}
+					}
+				}
+			}
+			if displayStream {
+				handleCLIEvent(evt)
+			}
 		}
 	}
 }

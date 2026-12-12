@@ -141,6 +141,10 @@ func traceExportPath(traceID string) string {
 	return "/v1/traces/" + url.PathEscape(traceID) + "/export"
 }
 
+func runEventsNDJSONPath(runID string) string {
+	return "/v1/runs/" + url.PathEscape(runID) + "/events.ndjson"
+}
+
 func traceRunIDFromDetail(detail traceDetailResponse) (string, error) {
 	runID := strings.TrimSpace(detail.Trace.RunID)
 	if runID == "" {

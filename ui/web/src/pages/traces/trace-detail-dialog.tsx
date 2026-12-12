@@ -43,6 +43,18 @@ export function TraceDetailDialog({ traceId, onClose, getTrace, onNavigateTrace,
     } catch { /* silently fail */ } finally { setExporting(false); }
   }, [http, traceId]);
 
+  const handleExportNDJSON = useCallback(async () => {
+    if (!trace?.run_id) return;
+    setExporting(true);
+    try {
+      const blob = await http.downloadBlob(`/v1/runs/${encodeURIComponent(trace.run_id)}/events.ndjson`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `run-${trace.run_id.slice(0, 8)}.ndjson`; a.click();
+      URL.revokeObjectURL(url);
+    } catch { /* silently fail */ } finally { setExporting(false); }
+  }, [http, trace?.run_id]);
+
   const fetchTrace = useCallback(() => {
     getTrace(traceId).then((result) => {
       if (result) { setTrace(result.trace); setSpans(result.spans ?? []); }
@@ -96,6 +108,12 @@ export function TraceDetailDialog({ traceId, onClose, getTrace, onNavigateTrace,
               {exporting ? <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" /> : <Download className="h-3.5 w-3.5" />}
               {t("detail.export")}
             </button>
+            {trace?.run_id && (
+              <button type="button" onClick={handleExportNDJSON} disabled={exporting} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50">
+                <Download className="h-3.5 w-3.5" />
+                {t("detail.downloadNdjson")}
+              </button>
+            )}
             {trace && trace.status === "running" && onAbortRun && (
               <button type="button" onClick={(e) => onAbortRun(trace, e)} className="flex cursor-pointer items-center gap-1 rounded-md bg-destructive px-2 py-1 text-xs text-destructive-foreground transition-colors hover:bg-destructive/90">
                 <Square className="h-3.5 w-3.5" />{t("detail.stopRun")}
