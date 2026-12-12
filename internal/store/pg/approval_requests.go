@@ -178,3 +178,11 @@ func (s *PGApprovalStore) PurgeOlderThan(ctx context.Context, cutoff time.Time) 
 	}
 	return res.RowsAffected()
 }
+
+func (s *PGApprovalStore) PurgeAllOlderThan(ctx context.Context, cutoff time.Time) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM approval_requests WHERE status <> 'pending' AND created_at < $1`, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}

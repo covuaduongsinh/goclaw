@@ -97,6 +97,7 @@ func (m *memStore) ConsumeGrant(ctx context.Context, a uuid.UUID, sk, tn, h stri
 func (m *memStore) ExpireDue(context.Context, time.Time) ([]store.ApprovalRequest, error) {
 	return nil, nil
 }
+func (m *memStore) PurgeAllOlderThan(context.Context, time.Time) (int64, error) { return 0, nil }
 func (m *memStore) PurgeOlderThan(context.Context, time.Time) (int64, error) { return 0, nil }
 
 type fakeTool struct{ name string }

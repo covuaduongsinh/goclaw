@@ -2482,3 +2482,14 @@ CREATE TABLE IF NOT EXISTS approval_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_approval_tenant_status ON approval_requests(tenant_id, status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_approval_grant_lookup ON approval_requests(tenant_id, agent_id, session_key, tool_name, args_hash);
+
+-- Table: run_outward_effects (replay ledger; GĐ4c)
+CREATE TABLE IF NOT EXISTS run_outward_effects (
+    id         TEXT NOT NULL PRIMARY KEY,
+    tenant_id  TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    logical_id VARCHAR(255) NOT NULL,
+    tool_name  VARCHAR(200) NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_run_effects_logical ON run_outward_effects(tenant_id, logical_id);
+CREATE INDEX IF NOT EXISTS idx_run_effects_created ON run_outward_effects(created_at);

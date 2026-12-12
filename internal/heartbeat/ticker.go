@@ -32,6 +32,7 @@ const (
 // TickerConfig holds dependencies for the heartbeat ticker.
 type TickerConfig struct {
 	Store         store.HeartbeatStore
+	RunEffects    runguard.Ledger // optional durable replay ledger
 	Agents        store.AgentStore
 	Sessions      store.SessionStore // optional: for cleaning up isolated heartbeat sessions
 	ProviderStore store.ProviderStore
@@ -53,6 +54,7 @@ type Ticker struct {
 	providerReg         ProviderResolver
 	msgBus              EventPublisher
 	sched               ActiveSessionChecker
+	effects             runguard.Ledger
 	runAgent            func(ctx context.Context, req agent.RunRequest) <-chan scheduler.RunOutcome
 	resolveGroupContext func(ctx context.Context, channel, chatID string) (channelType, chatTitle string)
 	onEvent             func(store.HeartbeatEvent)
@@ -72,6 +74,7 @@ func NewTicker(cfg TickerConfig) *Ticker {
 		providerReg:         cfg.ProviderReg,
 		msgBus:              cfg.MsgBus,
 		sched:               cfg.Sched,
+		effects:             cfg.RunEffects,
 		runAgent:            cfg.RunAgent,
 		resolveGroupContext: cfg.ResolveGroupContext,
 		wakeCh:              make(chan uuid.UUID, 16),
@@ -249,6 +252,19 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 		channelType, chatTitle = t.resolveGroupContext(ctx, channel, chatID)
 	}
 
+	// Durable replay guard: a heartbeat slot is identified by its scheduled time. If a previous
+	// attempt of THIS slot (before a restart) already reached outward, do not run it again.
+	slotID := ""
+	if t.effects != nil && hb.NextRunAt != nil {
+		slotID = fmt.Sprintf("heartbeat:%s:%d", agentIDStr, hb.NextRunAt.Unix())
+		if prior, err := runguard.PriorOutward(ctx, t.effects, slotID); err == nil && len(prior) > 0 {
+			slog.Warn("security.run_not_replayed", "source", "heartbeat", "agent", agentKey, "outward_tools", prior)
+			t.finishRun(ctx, hb, sessionKey, agentKey, "error",
+				fmt.Sprintf("%v (slot already performed: %s)", runguard.ErrInterrupted, strings.Join(prior, ",")), "", 0, 0, 0)
+			return
+		}
+	}
+
 	// [5] Run through agent loop via scheduler.
 	var lastErr error
 	var result *agent.RunResult
@@ -282,6 +298,9 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 		// A retry re-runs the whole turn: once an outward tool (message, send_file, ...)
 		// has fired in this attempt, running again would send it twice.
 		guard := runguard.NewTracker()
+		if slotID != "" {
+			guard = runguard.NewDurableTracker(ctx, t.effects, slotID)
+		}
 		outCh := t.runAgent(approval.WithUnattended(runguard.WithTracker(ctx, guard)), agent.RunRequest{
 			SessionKey:        sessionKey,
 			Message:           prompt,

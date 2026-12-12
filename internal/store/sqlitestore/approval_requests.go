@@ -210,3 +210,11 @@ func boolInt(b bool) int {
 	}
 	return 0
 }
+
+func (s *SQLiteApprovalStore) PurgeAllOlderThan(ctx context.Context, cutoff time.Time) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM approval_requests WHERE status <> 'pending' AND created_at < ?`, approvalTime(cutoff))
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
