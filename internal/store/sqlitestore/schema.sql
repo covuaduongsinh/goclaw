@@ -474,9 +474,14 @@ CREATE TABLE IF NOT EXISTS cron_jobs (
     model            VARCHAR(200),
     next_run_at      TEXT,
     last_run_at      TEXT,
-    last_status      VARCHAR(20),
-    last_error       TEXT,
-    team_id          TEXT REFERENCES agent_teams(id) ON DELETE SET NULL,
+    last_status              VARCHAR(20),
+    last_error               TEXT,
+    max_run_duration_seconds INTEGER NOT NULL DEFAULT 10800,
+    max_daily_runs           INTEGER NOT NULL DEFAULT 24,
+    consecutive_errors       INTEGER NOT NULL DEFAULT 0,
+    precheck_config          TEXT,
+    precheck_cursor          TEXT,
+    team_id                  TEXT REFERENCES agent_teams(id) ON DELETE SET NULL,
     tenant_id        TEXT NOT NULL REFERENCES tenants(id),
     created_at       TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at       TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -2493,3 +2498,19 @@ CREATE TABLE IF NOT EXISTS run_outward_effects (
 );
 CREATE INDEX IF NOT EXISTS idx_run_effects_logical ON run_outward_effects(tenant_id, logical_id);
 CREATE INDEX IF NOT EXISTS idx_run_effects_created ON run_outward_effects(created_at);
+
+-- Table: cron_occurrences (durable scheduled run ledger; GĐ5)
+CREATE TABLE IF NOT EXISTS cron_occurrences (
+    id            TEXT NOT NULL PRIMARY KEY,
+    tenant_id     TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    job_id        TEXT NOT NULL REFERENCES cron_jobs(id) ON DELETE CASCADE,
+    scheduled_for TEXT NOT NULL,
+    status        VARCHAR(24) NOT NULL,
+    missed_count  INTEGER NOT NULL DEFAULT 0,
+    reason        TEXT NOT NULL DEFAULT '',
+    started_at    TEXT,
+    finished_at   TEXT,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (job_id, scheduled_for)
+);
+CREATE INDEX IF NOT EXISTS idx_cron_occ_tenant_job ON cron_occurrences(tenant_id, job_id, scheduled_for DESC);

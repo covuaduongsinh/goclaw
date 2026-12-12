@@ -10,12 +10,13 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/channels"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
+	"github.com/nextlevelbuilder/goclaw/internal/cron"
 	"github.com/nextlevelbuilder/goclaw/internal/cronexec"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
-	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/sessions"
@@ -119,6 +120,11 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		// Build context with tenant scope and timeout so agent loop events are
 		// scoped correctly and a hung agent can't block the cron scheduler forever.
 		jobTimeout := cfg.Cron.JobTimeoutDuration()
+		if job.MaxRunDurationSeconds > 0 {
+			jobTimeout = time.Duration(job.MaxRunDurationSeconds) * time.Second
+		} else if jobTimeout <= 0 {
+			jobTimeout = cron.DefaultMaxRunDuration
+		}
 		cronCtx, cancelCron := context.WithTimeout(context.Background(), jobTimeout)
 		defer cancelCron()
 		cronCtx = cronTenantContext(cronCtx, tenantStore, job.TenantID)
@@ -210,12 +216,16 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		}
 
 		result := outcome.Result
+		quiet := cron.IsQuietOutput(result.Content)
 
-		// If job wants delivery to a channel, send the agent response to the target chat.
-		deliverCronOutput(msgBus, job, result.Content, result.Media, peerKind)
+		// If job wants delivery to a channel, send the agent response to the target chat (unless quiet).
+		if !quiet {
+			deliverCronOutput(msgBus, job, result.Content, result.Media, peerKind)
+		}
 
 		cronResult := &store.CronJobResult{
 			Content: result.Content,
+			Quiet:   quiet,
 		}
 		if result.Usage != nil {
 			cronResult.InputTokens = result.Usage.PromptTokens

@@ -6,11 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Pagination } from "@/components/shared/pagination";
 import { MarkdownRenderer } from "@/components/shared/markdown-renderer";
 import { formatDate, formatTokens } from "@/lib/format";
-import type { CronJob, CronRunLogEntry } from "../hooks/use-cron";
+import type { CronJob, CronOccurrence, CronRunLogEntry } from "../hooks/use-cron";
 
 interface CronRunHistoryTabProps {
   job: CronJob;
-  getRunLog: (id: string, limit?: number, offset?: number) => Promise<{ entries: CronRunLogEntry[]; total: number }>;
+  getRunLog: (id: string, limit?: number, offset?: number) => Promise<{ entries: CronRunLogEntry[]; total: number; occurrences?: CronOccurrence[] }>;
   onRefresh: () => void;
 }
 
@@ -118,6 +118,7 @@ function RunEntry({ entry }: { entry: CronRunLogEntry }) {
 export function CronRunHistoryTab({ job, getRunLog, onRefresh }: CronRunHistoryTabProps) {
   const { t } = useTranslation("cron");
   const [runLog, setRunLog] = useState<CronRunLogEntry[]>([]);
+  const [occurrences, setOccurrences] = useState<CronOccurrence[]>([]);
   const [runLogTotal, setRunLogTotal] = useState(0);
   const [runLogLoading, setRunLogLoading] = useState(true);
   const [runLogPage, setRunLogPage] = useState(1);
@@ -130,8 +131,9 @@ export function CronRunHistoryTab({ job, getRunLog, onRefresh }: CronRunHistoryT
     const ps = pageSize ?? runLogPageSize;
     setRunLogLoading(true);
     try {
-      const { entries, total } = await getRunLog(job.id, ps, (p - 1) * ps);
+      const { entries, total, occurrences: occs } = await getRunLog(job.id, ps, (p - 1) * ps);
       setRunLog(entries);
+      setOccurrences(occs ?? []);
       setRunLogTotal(total);
     } finally {
       setRunLogLoading(false);
@@ -166,6 +168,32 @@ export function CronRunHistoryTab({ job, getRunLog, onRefresh }: CronRunHistoryT
           {t("detail.refresh")}
         </Button>
       </div>
+
+      {occurrences.length > 0 && (
+        <div className="mb-4 rounded-lg border bg-card p-3">
+          <h5 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("occurrences.title")}
+          </h5>
+          <div className="space-y-1.5 text-xs">
+            {occurrences.map((occ) => (
+              <div key={occ.id} className="flex items-center justify-between gap-2 rounded border px-2.5 py-1.5">
+                <span className="font-mono text-muted-foreground">{occ.scheduledFor}</span>
+                <div className="flex items-center gap-2">
+                  {occ.missedCount > 0 && (
+                    <span className="text-amber-600 dark:text-amber-400">
+                      {t("occurrences.missedCount", { count: occ.missedCount })}
+                    </span>
+                  )}
+                  {occ.reason && <span className="text-muted-foreground">({occ.reason})</span>}
+                  <Badge variant={occ.status === "ran" ? "success" : occ.status === "failed" || occ.status === "missed" ? "destructive" : "secondary"}>
+                    {occ.status}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {runLogLoading && runLog.length === 0 ? (
         <div className="flex items-center justify-center py-12">

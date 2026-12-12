@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import type { CronJob, CronJobPatch, CronRunLogEntry } from "../hooks/use-cron";
+import type { CronJob, CronJobPatch, CronOccurrence, CronRunLogEntry } from "../hooks/use-cron";
 import { CronHeader } from "./cron-header";
 import { CronOverviewTab } from "./cron-overview-tab";
 import { CronRunHistoryTab } from "./cron-run-history-tab";
@@ -14,7 +14,7 @@ interface CronDetailPageProps {
   onToggle: (id: string, enabled: boolean) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onUpdate?: (id: string, params: CronJobPatch) => Promise<void>;
-  getRunLog: (id: string, limit?: number, offset?: number) => Promise<{ entries: CronRunLogEntry[]; total: number }>;
+  getRunLog: (id: string, limit?: number, offset?: number) => Promise<{ entries: CronRunLogEntry[]; total: number; occurrences?: CronOccurrence[] }>;
   onRefresh: () => void;
 }
 

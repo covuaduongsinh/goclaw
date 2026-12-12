@@ -169,5 +169,21 @@
   "payload": {
     "agent": "Agent",
     "command": "命令"
+  },
+  "limits": {
+    "maxRunDurationSeconds": "最大运行时长（秒）",
+    "maxDailyRuns": "每日最大 AI 次数",
+    "precheckType": "预检查 (Pre-check)",
+    "precheckNone": "无（每次都运行）",
+    "precheckHttpJson": "HTTP GET (JSONPath)",
+    "precheckMcpTool": "只读 MCP 工具",
+    "precheckUrl": "检查 URL",
+    "precheckJsonPath": "JSONPath（如 $.data.latest_id）",
+    "precheckMcpServer": "MCP 服务器",
+    "precheckMcpToolName": "MCP 工具名称"
+  },
+  "occurrences": {
+    "title": "调度记录",
+    "missedCount": "错过 {{count}} 次"
   }
 }

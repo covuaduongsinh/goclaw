@@ -169,5 +169,21 @@
   "payload": {
     "agent": "Agent",
     "command": "Lệnh"
+  },
+  "limits": {
+    "maxRunDurationSeconds": "Thời gian chạy tối đa (giây)",
+    "maxDailyRuns": "Giới hạn lượt AI / 24h",
+    "precheckType": "Kiểm tra trước (Pre-check)",
+    "precheckNone": "Không (luôn chạy)",
+    "precheckHttpJson": "HTTP GET (JSONPath)",
+    "precheckMcpTool": "Tool MCP chỉ đọc",
+    "precheckUrl": "URL kiểm tra",
+    "precheckJsonPath": "JSONPath (vd: $.data.latest_id)",
+    "precheckMcpServer": "MCP Server",
+    "precheckMcpToolName": "Tên tool MCP"
+  },
+  "occurrences": {
+    "title": "Sổ lượt chạy theo lịch",
+    "missedCount": "bị lỡ {{count}} lần"
   }
 }

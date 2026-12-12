@@ -10,8 +10,10 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
+	"github.com/nextlevelbuilder/goclaw/internal/cron/precheck"
 	"github.com/nextlevelbuilder/goclaw/internal/gateway"
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
+	"github.com/nextlevelbuilder/goclaw/internal/security"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
@@ -71,9 +73,12 @@ func (m *CronMethods) handleCreate(ctx context.Context, client *gateway.Client, 
 		Deliver        bool                   `json:"deliver"`
 		DeliverChannel string                 `json:"deliverChannel"`
 		DeliverTo      string                 `json:"deliverTo"`
-		WakeHeartbeat  bool                   `json:"wakeHeartbeat"`
-		Stateless      *bool                  `json:"stateless"` // default true for new crons
-		AgentID        string                 `json:"agentId"`
+		WakeHeartbeat         bool                   `json:"wakeHeartbeat"`
+		Stateless             *bool                  `json:"stateless"` // default true for new crons
+		AgentID               string                 `json:"agentId"`
+		MaxRunDurationSeconds *int                   `json:"maxRunDurationSeconds"`
+		MaxDailyRuns          *int                   `json:"maxDailyRuns"`
+		PrecheckConfig        *precheck.Spec         `json:"precheckConfig"`
 	}
 	if req.Params != nil {
 		json.Unmarshal(req.Params, &params)
@@ -103,6 +108,13 @@ func (m *CronMethods) handleCreate(ctx context.Context, client *gateway.Client, 
 		return
 	}
 
+	if params.PrecheckConfig != nil && params.PrecheckConfig.Type == precheck.TypeHTTPJSON {
+		if _, _, err := security.Validate(params.PrecheckConfig.URL); err != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, "precheck URL blocked: "+err.Error()))
+			return
+		}
+	}
+
 	job, err := m.service.AddJob(ctx, params.Name, params.Schedule, params.Message, params.Deliver, params.DeliverChannel, params.DeliverTo, params.AgentID, client.UserID())
 	if err != nil {
 		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
@@ -130,15 +142,28 @@ func (m *CronMethods) handleCreate(ctx context.Context, client *gateway.Client, 
 		if isCommand {
 			patch.Command = params.Command
 		}
+		if params.MaxRunDurationSeconds != nil {
+			patch.MaxRunDurationSeconds = params.MaxRunDurationSeconds
+		}
+		if params.MaxDailyRuns != nil {
+			patch.MaxDailyRuns = params.MaxDailyRuns
+		}
+		if params.PrecheckConfig != nil {
+			patch.PrecheckConfig = params.PrecheckConfig
+		}
 		// Patch under a tenant-consistent context: the job was inserted under
 		// job.TenantID (which falls back to MasterTenantID for nil-tenant /
 		// master-scope connections). Using the raw ctx here would make
 		// lockCronJobForMutation miss the row for nil-tenant callers, silently
 		// dropping the stateless/command patch.
 		updateCtx := store.WithTenantID(ctx, job.TenantID)
-		if updated, pErr := m.service.UpdateJob(updateCtx, job.ID, patch); pErr == nil {
-			job = updated
+		updated, pErr := m.service.UpdateJob(updateCtx, job.ID, patch)
+		if pErr != nil {
+			slog.Warn("cron.create: failed to apply initial patch", "job_id", job.ID, "error", pErr)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, pErr.Error()))
+			return
 		}
+		job = updated
 	}
 
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{
@@ -287,6 +312,13 @@ func (m *CronMethods) handleUpdate(ctx context.Context, client *gateway.Client, 
 		}
 	}
 
+	if params.Patch.PrecheckConfig != nil && params.Patch.PrecheckConfig.Type == precheck.TypeHTTPJSON {
+		if _, _, err := security.Validate(params.Patch.PrecheckConfig.URL); err != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, "precheck URL blocked: "+err.Error()))
+			return
+		}
+	}
+
 	job, err := m.service.UpdateJob(ctx, jobID, params.Patch)
 	if err != nil {
 		code := protocol.ErrInvalidRequest
@@ -389,8 +421,15 @@ func (m *CronMethods) handleRuns(ctx context.Context, client *gateway.Client, re
 	}
 
 	entries, total := m.service.GetRunLog(ctx, jobID, params.Limit, params.Offset)
-	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{
+	resp := map[string]any{
 		"entries": entries,
 		"total":   total,
-	}))
+	}
+	if occStore, ok := m.service.(store.CronOccurrenceStore); ok {
+		if occs, occTotal, err := occStore.ListOccurrences(ctx, jobID, params.Limit, params.Offset); err == nil {
+			resp["occurrences"] = occs
+			resp["occurrencesTotal"] = occTotal
+		}
+	}
+	client.SendResponse(protocol.NewOKResponse(req.ID, resp))
 }

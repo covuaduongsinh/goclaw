@@ -18,6 +18,13 @@ export const cronCreateSchema = z.object({
   scheduleKind: z.enum(["every", "cron", "at"]),
   everyValue: z.string().min(1, "Required"),
   cronExpr: z.string().min(1, "Required"),
+  maxRunDurationSeconds: z.string().optional(),
+  maxDailyRuns: z.string().optional(),
+  precheckType: z.enum(["none", "http_json", "mcp_readonly_tool"]).optional(),
+  precheckUrl: z.string().optional(),
+  precheckJsonPath: z.string().optional(),
+  precheckMcpServer: z.string().optional(),
+  precheckMcpTool: z.string().optional(),
 }).superRefine((data, ctx) => {
   if (data.payloadKind === "agent_turn" && !data.message?.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["message"], message: "Required" });

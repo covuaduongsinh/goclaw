@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 64
+const SchemaVersion = 65
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -128,6 +128,26 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);`,
+	// Version 64 → 65: durable cron occurrences, limits, backoff, and precheck cursor (GĐ5).
+	64: `ALTER TABLE cron_jobs ADD COLUMN max_run_duration_seconds INTEGER NOT NULL DEFAULT 10800;
+ALTER TABLE cron_jobs ADD COLUMN max_daily_runs INTEGER NOT NULL DEFAULT 24;
+ALTER TABLE cron_jobs ADD COLUMN consecutive_errors INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cron_jobs ADD COLUMN precheck_config TEXT;
+ALTER TABLE cron_jobs ADD COLUMN precheck_cursor TEXT;
+CREATE TABLE IF NOT EXISTS cron_occurrences (
+    id            TEXT NOT NULL PRIMARY KEY,
+    tenant_id     TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    job_id        TEXT NOT NULL REFERENCES cron_jobs(id) ON DELETE CASCADE,
+    scheduled_for TEXT NOT NULL,
+    status        VARCHAR(24) NOT NULL,
+    missed_count  INTEGER NOT NULL DEFAULT 0,
+    reason        TEXT NOT NULL DEFAULT '',
+    started_at    TEXT,
+    finished_at   TEXT,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (job_id, scheduled_for)
+);
+CREATE INDEX IF NOT EXISTS idx_cron_occ_tenant_job ON cron_occurrences(tenant_id, job_id, scheduled_for DESC);`,
 	// Version 63 → 64: durable ledger of outward actions per logical run (GĐ4c).
 	63: `CREATE TABLE IF NOT EXISTS run_outward_effects (
     id         TEXT NOT NULL PRIMARY KEY,

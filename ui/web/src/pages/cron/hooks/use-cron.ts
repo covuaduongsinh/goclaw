@@ -31,6 +31,23 @@ export interface CronPayload {
   command?: CronCommandSpec;
 }
 
+export interface CronPrecheckConfig {
+  type: "http_json" | "mcp_readonly_tool" | "calendar_window" | "new_mail" | "";
+  url?: string;
+  jsonPath?: string;
+  mcpServer?: string;
+  mcpTool?: string;
+}
+
+export interface CronOccurrence {
+  id: string;
+  jobId: string;
+  scheduledFor: string;
+  status: string;
+  missedCount: number;
+  reason?: string;
+}
+
 export interface CronJobPatch {
   name?: string;
   agentId?: string;
@@ -44,6 +61,9 @@ export interface CronJobPatch {
   deleteAfterRun?: boolean;
   wakeHeartbeat?: boolean;
   stateless?: boolean;
+  maxRunDurationSeconds?: number;
+  maxDailyRuns?: number;
+  precheckConfig?: CronPrecheckConfig;
 }
 
 export interface CronJob {
@@ -61,6 +81,10 @@ export interface CronJob {
   createdAtMs: number;
   updatedAtMs: number;
   deleteAfterRun?: boolean;
+  maxRunDurationSeconds?: number;
+  maxDailyRuns?: number;
+  consecutiveErrors?: number;
+  precheckConfig?: CronPrecheckConfig;
   state?: {
     nextRunAtMs?: number;
     lastRunAtMs?: number;
@@ -112,6 +136,9 @@ export function useCron() {
       deliver?: boolean;
       channel?: string;
       to?: string;
+      maxRunDurationSeconds?: number;
+      maxDailyRuns?: number;
+      precheckConfig?: CronPrecheckConfig;
     }) => {
       try {
         await ws.call(Methods.CRON_CREATE, params);
@@ -170,14 +197,14 @@ export function useCron() {
   );
 
   const getRunLog = useCallback(
-    async (jobId: string, limit = 20, offset = 0): Promise<{ entries: CronRunLogEntry[]; total: number }> => {
-      if (!ws.isConnected) return { entries: [], total: 0 };
-      const res = await ws.call<{ entries: CronRunLogEntry[]; total: number }>(Methods.CRON_RUNS, {
+    async (jobId: string, limit = 20, offset = 0): Promise<{ entries: CronRunLogEntry[]; total: number; occurrences?: CronOccurrence[] }> => {
+      if (!ws.isConnected) return { entries: [], total: 0, occurrences: [] };
+      const res = await ws.call<{ entries: CronRunLogEntry[]; total: number; occurrences?: CronOccurrence[] }>(Methods.CRON_RUNS, {
         jobId,
         limit,
         offset,
       });
-      return { entries: res.entries ?? [], total: res.total ?? 0 };
+      return { entries: res.entries ?? [], total: res.total ?? 0, occurrences: res.occurrences ?? [] };
     },
     [ws],
   );

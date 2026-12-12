@@ -9,6 +9,8 @@ import (
 
 	"github.com/adhocore/gronx"
 	"github.com/google/uuid"
+
+	"github.com/nextlevelbuilder/goclaw/internal/cron/precheck"
 )
 
 var (
@@ -43,9 +45,14 @@ type CronJob struct {
 	Deliver        bool         `json:"deliver" db:"deliver"`
 	DeliverChannel string       `json:"deliverChannel" db:"deliver_channel"`
 	DeliverTo      string       `json:"deliverTo" db:"deliver_to"`
-	WakeHeartbeat  bool         `json:"wakeHeartbeat" db:"wake_heartbeat"`
-	ProviderID     *uuid.UUID   `json:"providerId,omitempty" db:"provider_id"`
-	Model          *string      `json:"model,omitempty" db:"model"`
+	WakeHeartbeat         bool           `json:"wakeHeartbeat" db:"wake_heartbeat"`
+	ProviderID            *uuid.UUID     `json:"providerId,omitempty" db:"provider_id"`
+	Model                 *string        `json:"model,omitempty" db:"model"`
+	MaxRunDurationSeconds int            `json:"maxRunDurationSeconds,omitempty" db:"max_run_duration_seconds"`
+	MaxDailyRuns          int            `json:"maxDailyRuns,omitempty" db:"max_daily_runs"`
+	ConsecutiveErrors     int            `json:"consecutiveErrors,omitempty" db:"consecutive_errors"`
+	PrecheckConfig        *precheck.Spec `json:"precheckConfig,omitempty" db:"-"`
+	PrecheckCursor        string         `json:"precheckCursor,omitempty" db:"precheck_cursor"`
 }
 
 // CronSchedule defines when a job should run.
@@ -164,7 +171,30 @@ type CronJobResult struct {
 	InputTokens  int    `json:"inputTokens,omitempty" db:"-"`
 	OutputTokens int    `json:"outputTokens,omitempty" db:"-"`
 	DurationMS   int64  `json:"durationMs,omitempty" db:"-"`
+	Quiet        bool   `json:"quiet,omitempty" db:"-"`
 }
+
+// CronOccurrence records one scheduled slot of a cron job (exactly-once + missed coalescing).
+type CronOccurrence struct {
+	ID           string     `json:"id"`
+	TenantID     uuid.UUID  `json:"tenantId"`
+	JobID        string     `json:"jobId"`
+	ScheduledFor time.Time  `json:"scheduledFor"`
+	Status       string     `json:"status"` // queued | running | ran | failed | missed | skipped
+	MissedCount  int        `json:"missedCount"`
+	Reason       string     `json:"reason,omitempty"`
+	StartedAt    *time.Time `json:"startedAt,omitempty"`
+	FinishedAt   *time.Time `json:"finishedAt,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+}
+
+// CronOccurrenceStore is an optional extension implemented by durable CronStore backends.
+type CronOccurrenceStore interface {
+	ListOccurrences(ctx context.Context, jobID string, limit, offset int) ([]CronOccurrence, int, error)
+}
+
+// CronPrecheckHandler runs a job's precheck before invoking the AI turn.
+type CronPrecheckHandler func(ctx context.Context, job *CronJob) (precheck.Result, error)
 
 // CronJobPatch holds optional fields for updating a job.
 type CronJobPatch struct {
@@ -180,8 +210,11 @@ type CronJobPatch struct {
 	DeliverChannel *string          `json:"deliverChannel,omitempty" db:"-"`
 	DeliverTo      *string          `json:"deliverTo,omitempty" db:"-"`
 	WakeHeartbeat  *bool            `json:"wakeHeartbeat,omitempty" db:"-"`
-	ProviderID     *uuid.UUID       `json:"providerId,omitempty" db:"-"`
-	Model          *string          `json:"model,omitempty" db:"-"`
+	ProviderID            *uuid.UUID     `json:"providerId,omitempty" db:"-"`
+	Model                 *string        `json:"model,omitempty" db:"-"`
+	MaxRunDurationSeconds *int           `json:"maxRunDurationSeconds,omitempty" db:"-"`
+	MaxDailyRuns          *int           `json:"maxDailyRuns,omitempty" db:"-"`
+	PrecheckConfig        *precheck.Spec `json:"precheckConfig,omitempty" db:"-"`
 }
 
 // CronEvent represents a job lifecycle event sent to subscribers.

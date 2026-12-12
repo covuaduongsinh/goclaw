@@ -23,6 +23,7 @@ func cronCmd() *cobra.Command {
 	cmd.AddCommand(cronCreateCmd())
 	cmd.AddCommand(cronDeleteCmd())
 	cmd.AddCommand(cronToggleCmd())
+	cmd.AddCommand(cronRunsCmd())
 	return cmd
 }
 
@@ -272,6 +273,67 @@ func cronToggleRPC(jobID string, enabled bool) {
 		os.Exit(1)
 	}
 	fmt.Printf("Job %s enabled=%v\n", jobID, enabled)
+}
+
+func cronRunsCmd() *cobra.Command {
+	var limit int
+	var jsonOut bool
+	cmd := &cobra.Command{
+		Use:   "runs <job-id>",
+		Short: "Show run history and durable occurrences for a cron job",
+		Args:  cobra.ExactArgs(1),
+		Run: func(cmd *cobra.Command, args []string) {
+			requireGateway()
+			params, _ := json.Marshal(map[string]any{"jobId": args[0], "limit": limit})
+			resp, err := gatewayRPC(protocol.MethodCronRuns, params)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+				os.Exit(1)
+			}
+			if !resp.OK {
+				fmt.Fprintf(os.Stderr, "Failed: %s\n", resp.Error.Message)
+				os.Exit(1)
+			}
+			if jsonOut {
+				enc := json.NewEncoder(os.Stdout)
+				enc.SetIndent("", "  ")
+				_ = enc.Encode(resp.Payload)
+				return
+			}
+			raw, _ := json.Marshal(resp.Payload)
+			var out struct {
+				Entries     []store.CronRunLogEntry `json:"entries"`
+				Occurrences []store.CronOccurrence  `json:"occurrences"`
+			}
+			if err := json.Unmarshal(raw, &out); err != nil {
+				fmt.Fprintf(os.Stderr, "Error parsing response: %v\n", err)
+				os.Exit(1)
+			}
+			if len(out.Occurrences) > 0 {
+				fmt.Println("Occurrences:")
+				tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+				fmt.Fprintln(tw, "SCHEDULED_FOR\tSTATUS\tMISSED\tREASON")
+				for _, o := range out.Occurrences {
+					fmt.Fprintf(tw, "%s\t%s\t%d\t%s\n", o.ScheduledFor.Format(time.RFC3339), o.Status, o.MissedCount, o.Reason)
+				}
+				_ = tw.Flush()
+				fmt.Println()
+			}
+			if len(out.Entries) == 0 {
+				fmt.Println("No run log entries.")
+				return
+			}
+			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+			fmt.Fprintln(tw, "RAN_AT\tSTATUS\tDURATION_MS\tERROR")
+			for _, e := range out.Entries {
+				fmt.Fprintf(tw, "%s\t%s\t%d\t%s\n", time.UnixMilli(e.Ts).Format(time.RFC3339), e.Status, e.DurationMS, e.Error)
+			}
+			_ = tw.Flush()
+		},
+	}
+	cmd.Flags().IntVar(&limit, "limit", 20, "max rows to return")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, "output JSON")
+	return cmd
 }
 
 // --- Shared display ---

@@ -113,7 +113,8 @@ func (s *SQLiteCronStore) ListJobs(ctx context.Context, includeDisabled bool, ag
 	q := `SELECT id, tenant_id, agent_id, user_id, name, enabled, schedule_kind, cron_expression, run_at, timezone,
 		 interval_ms, payload, delete_after_run, stateless, deliver, deliver_channel, deliver_to, wake_heartbeat,
 		 next_run_at, last_run_at, last_status, last_error,
-		 created_at, updated_at, provider_id, model FROM cron_jobs WHERE 1=1`
+		 created_at, updated_at, provider_id, model,
+		 max_run_duration_seconds, max_daily_runs, consecutive_errors, precheck_config, precheck_cursor FROM cron_jobs WHERE 1=1`
 
 	var args []any
 
@@ -318,6 +319,19 @@ func (s *SQLiteCronStore) UpdateJob(ctx context.Context, jobID string, patch sto
 	}
 	if patch.Model != nil {
 		updates["model"] = *patch.Model
+	}
+	if patch.MaxRunDurationSeconds != nil {
+		updates["max_run_duration_seconds"] = *patch.MaxRunDurationSeconds
+	}
+	if patch.MaxDailyRuns != nil {
+		updates["max_daily_runs"] = *patch.MaxDailyRuns
+	}
+	if patch.PrecheckConfig != nil {
+		if patch.PrecheckConfig.Type == "" {
+			updates["precheck_config"] = nil
+		} else if b, err := json.Marshal(patch.PrecheckConfig); err == nil {
+			updates["precheck_config"] = string(b)
+		}
 	}
 
 	if patch.Message != "" || patch.Command != nil {

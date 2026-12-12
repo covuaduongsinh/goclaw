@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/nextlevelbuilder/goclaw/internal/cron/precheck"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
@@ -17,7 +18,9 @@ func (s *PGCronStore) scanJob(ctx context.Context, id uuid.UUID) (*store.CronJob
 	q := `SELECT id, tenant_id, agent_id, user_id, name, enabled, schedule_kind, cron_expression, run_at, timezone,
 		 interval_ms, payload, delete_after_run, stateless, deliver, deliver_channel, deliver_to, wake_heartbeat,
 		 next_run_at, last_run_at, last_status, last_error,
-		 created_at, updated_at, provider_id, model FROM cron_jobs WHERE id = $1`
+		 created_at, updated_at, provider_id, model,
+		 max_run_duration_seconds, max_daily_runs, consecutive_errors, precheck_config, precheck_cursor
+		 FROM cron_jobs WHERE id = $1`
 	args := []any{id}
 
 	if !store.IsCrossTenant(ctx) {
@@ -55,11 +58,15 @@ func scanCronRow(row cronRowScanner) (*store.CronJob, error) {
 	var createdAt, updatedAt time.Time
 	var providerID *uuid.UUID
 	var model *string
+	var maxRunDur, maxDaily, consecErr int
+	var precheckJSON []byte
+	var precheckCursor *string
 
 	err := row.Scan(&id, &tenantID, &agentID, &userID, &name, &enabled, &scheduleKind, &cronExpr, &runAt, &tz,
 		&intervalMS, &payloadJSON, &deleteAfterRun, &stateless, &deliver, &deliverChannel, &deliverTo, &wakeHeartbeat,
 		&nextRunAt, &lastRunAt, &lastStatus, &lastError,
-		&createdAt, &updatedAt, &providerID, &model)
+		&createdAt, &updatedAt, &providerID, &model,
+		&maxRunDur, &maxDaily, &consecErr, &precheckJSON, &precheckCursor)
 	if err != nil {
 		return nil, err
 	}
@@ -92,6 +99,18 @@ func scanCronRow(row cronRowScanner) (*store.CronJob, error) {
 
 	job.ProviderID = providerID
 	job.Model = model
+	job.MaxRunDurationSeconds = maxRunDur
+	job.MaxDailyRuns = maxDaily
+	job.ConsecutiveErrors = consecErr
+	if len(precheckJSON) > 0 {
+		var pc precheck.Spec
+		if err := json.Unmarshal(precheckJSON, &pc); err == nil && pc.Type != "" {
+			job.PrecheckConfig = &pc
+		}
+	}
+	if precheckCursor != nil {
+		job.PrecheckCursor = *precheckCursor
+	}
 
 	if agentID != nil {
 		job.AgentID = agentID.String()

@@ -169,5 +169,21 @@
   "payload": {
     "agent": "에이전트",
     "command": "명령"
+  },
+  "limits": {
+    "maxRunDurationSeconds": "최대 실행 시간 (초)",
+    "maxDailyRuns": "24시간 최대 AI 실행 수",
+    "precheckType": "사전 확인 (Pre-check)",
+    "precheckNone": "없음 (항상 실행)",
+    "precheckHttpJson": "HTTP GET (JSONPath)",
+    "precheckMcpTool": "읽기 전용 MCP 도구",
+    "precheckUrl": "확인 URL",
+    "precheckJsonPath": "JSONPath (예: $.data.latest_id)",
+    "precheckMcpServer": "MCP 서버",
+    "precheckMcpToolName": "MCP 도구 이름"
+  },
+  "occurrences": {
+    "title": "예약 실행 기록",
+    "missedCount": "{{count}}회 누락"
   }
 }
