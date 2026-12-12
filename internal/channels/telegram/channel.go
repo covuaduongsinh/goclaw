@@ -55,8 +55,10 @@ type Channel struct {
 	audioMgr          *audio.Manager              // unified STT via audio.Manager (nil = no STT)
 	albumAgg          *albumAggregator            // coalesces Telegram album members into a single dispatch; nil before Start
 	writerHealMu      sync.Mutex                  // guards writerHealLastTry for /writers self-heal
-	writerHealLastTry map[string]time.Time        // key "chatID|userID" → last attempt timestamp
-	approvalDecider   atomic.Pointer[channels.ApprovalDecider] // callback for inline approval card buttons
+	writerHealLastTry       map[string]time.Time                  // key "chatID|userID" → last attempt timestamp
+	approvalDecider         atomic.Pointer[channels.ApprovalDecider] // callback for inline approval card buttons
+	roomRouter              atomic.Pointer[channels.RoomRouterFunc]  // callback for multi-bot room routing
+	canReadAllGroupMessages atomic.Bool                              // captured from GetMe; false = privacy mode ON
 	// pairingService, approvedGroups, pairingDebounce, groupHistory, historyLimit, requireMention
 	// are inherited from channels.BaseChannel.
 }
@@ -210,6 +212,11 @@ func (c *Channel) Start(ctx context.Context) error {
 	if me != nil {
 		username = me.Username
 		c.botDisplayName = me.FirstName
+		c.canReadAllGroupMessages.Store(me.CanReadAllGroupMessages)
+		if !me.CanReadAllGroupMessages {
+			slog.Warn("telegram: bot privacy mode is enabled (can_read_all_group_messages=false); multi-bot room routing requires disabling privacy mode in @BotFather",
+				"channel", c.Name(), "bot", username)
+		}
 	}
 
 	// Create a cancellable context for the polling goroutine.

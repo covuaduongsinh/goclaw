@@ -14,6 +14,9 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/channels"
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
+	"github.com/nextlevelbuilder/goclaw/internal/providerresolve"
+	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/roomrouter"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/internal/tools"
@@ -309,6 +312,53 @@ func retentionSweep(ctx context.Context, stores *store.Stores) {
 					slog.Info("run_effects.retention", "deleted", n)
 				}
 			}
+			if stores.Rooms != nil {
+				if n, err := stores.Rooms.PurgeDecisionsOlderThan(ctx, cutoff); err != nil {
+					slog.Warn("room_decisions.retention_failed", "error", err)
+				} else if n > 0 {
+					slog.Info("room_decisions.retention", "deleted", n)
+				}
+			}
 		}
 	}
+}
+
+func setupRoomRouter(stores *store.Stores, registry *providers.Registry, channelMgr *channels.Manager) {
+	if stores == nil || stores.Rooms == nil || channelMgr == nil {
+		return
+	}
+	channelMgr.SetRoomRouter(func(ctx context.Context, in channels.RoomRouteInput) (bool, bool) {
+		room, err := stores.Rooms.GetRoomByTarget(ctx, in.Platform, in.ChatID, in.TopicID)
+		if err != nil {
+			slog.Warn("roomrouter.lookup_failed", "platform", in.Platform, "chat_id", in.ChatID, "error", err)
+			return false, false
+		}
+		if room == nil || room.Mode != store.RoomModeAuto {
+			return false, false
+		}
+		prov, model := providerresolve.ResolveBackgroundProvider(ctx, room.TenantID, registry, stores.SystemConfigs)
+		router := roomrouter.New(stores.Rooms, &roomrouter.ProviderScorer{Provider: prov, Model: model})
+		res := router.ShouldRespond(ctx, room, roomrouter.IncomingMessage{
+			Platform:       in.Platform,
+			ChatID:         in.ChatID,
+			TopicID:        in.TopicID,
+			MessageKey:     in.MessageKey,
+			SenderID:       in.SenderID,
+			SenderUsername: in.SenderUsername,
+			SenderIsBot:    in.SenderIsBot,
+			Text:           in.Text,
+		})
+		if res.PeerBotLoop {
+			return true, false
+		}
+		if res.FallbackFixed {
+			return false, false
+		}
+		for _, ag := range res.DecidedAgents {
+			if ag == in.MyAgentID {
+				return true, true
+			}
+		}
+		return true, false
+	})
 }

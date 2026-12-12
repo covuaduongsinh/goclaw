@@ -303,8 +303,13 @@
     }
   },
   "fieldConfig": {
-    "token": { "label": "Токен бота", "help": "От @BotFather" },
-    "bot_token": { "label": "Токен бота" },
+    "token": {
+      "label": "Токен бота",
+      "help": "От @BotFather"
+    },
+    "bot_token": {
+      "label": "Токен бота"
+    },
     "app_token": {
       "label": "Токен уровня приложения",
       "help": "Токен уровня приложения с областью connections:write (требуется для Socket Mode)"
@@ -313,14 +318,23 @@
       "label": "Токен пользователя (необязательно)",
       "help": "Необязательно: пользовательский OAuth-токен для собственной идентичности бота. Оставьте пустым, чтобы использовать идентичность бота по умолчанию."
     },
-    "app_id": { "label": "App ID" },
-    "app_secret": { "label": "Секрет приложения" },
-    "encrypt_key": { "label": "Ключ шифрования", "help": "Для режима вебхука" },
+    "app_id": {
+      "label": "App ID"
+    },
+    "app_secret": {
+      "label": "Секрет приложения"
+    },
+    "encrypt_key": {
+      "label": "Ключ шифрования",
+      "help": "Для режима вебхука"
+    },
     "verification_token": {
       "label": "Токен верификации",
       "help": "Для режима вебхука"
     },
-    "webhook_secret": { "label": "Секрет вебхука" },
+    "webhook_secret": {
+      "label": "Секрет вебхука"
+    },
     "api_server": {
       "label": "URL сервера API",
       "help": "Пользовательский сервер Telegram Bot API для загрузки больших файлов (до 2 ГБ). Оставьте пустым для значения по умолчанию."
@@ -333,8 +347,12 @@
       "label": "HTTP-прокси",
       "help": "Маршрутизировать трафик бота через HTTP-прокси"
     },
-    "dm_policy": { "label": "Политика ЛС" },
-    "group_policy": { "label": "Политика групп" },
+    "dm_policy": {
+      "label": "Политика ЛС"
+    },
+    "group_policy": {
+      "label": "Политика групп"
+    },
     "require_mention": {
       "label": "Требовать @упоминание в группах",
       "disabledHint": "Мультибот-режим всегда слушает все сообщения"
@@ -363,10 +381,18 @@
       "label": "Показывать рассуждения",
       "help": "Выберите, как рассуждения модели отображаются в сообщениях канала."
     },
-    "reaction_level": { "label": "Уровень реакций" },
-    "media_max_mb": { "label": "Макс. размер медиа (МБ)" },
-    "link_preview": { "label": "Предпросмотр ссылок" },
-    "allow_from": { "label": "Разрешённые пользователи" },
+    "reaction_level": {
+      "label": "Уровень реакций"
+    },
+    "media_max_mb": {
+      "label": "Макс. размер медиа (МБ)"
+    },
+    "link_preview": {
+      "label": "Предпросмотр ссылок"
+    },
+    "allow_from": {
+      "label": "Разрешённые пользователи"
+    },
     "telegram_manager": {
       "enabled": {
         "label": "Включить инструмент управления Telegram",
@@ -377,7 +403,9 @@
         "help": "Выберите, какие действия Telegram может использовать агент. Если не выбрано ни одного разрешения, инструмент не предоставляется агенту."
       }
     },
-    "domain": { "label": "Домен" },
+    "domain": {
+      "label": "Домен"
+    },
     "connection_mode": {
       "label": "Режим подключения",
       "help": "WebSocket не требует публичного IP — только исходящее соединение"
@@ -390,12 +418,16 @@
       "label": "Путь вебхука",
       "help": "Путь на основном сервере для событий Lark"
     },
-    "webhook_url": { "label": "URL вебхука" },
+    "webhook_url": {
+      "label": "URL вебхука"
+    },
     "topic_session_mode": {
       "label": "Режим сессий по темам",
       "help": "Использовать root_id ветки для изоляции сессий"
     },
-    "render_mode": { "label": "Режим рендеринга" },
+    "render_mode": {
+      "label": "Режим рендеринга"
+    },
     "text_chunk_limit": {
       "label": "Лимит фрагмента текста",
       "help": "Макс. количество символов в сообщении"
@@ -428,8 +460,13 @@
       "label": "Список разрешённых инструментов",
       "help": "Ограничить, какие инструменты агент может использовать в этой группе"
     },
-    "system_prompt": { "label": "Системный промпт" },
-    "agent_id": { "label": "Агент", "help": "Маршрутизировать сообщения в конкретного агента (agent_key или UUID). Пусто — агент по умолчанию канала." },
+    "system_prompt": {
+      "label": "Системный промпт"
+    },
+    "agent_id": {
+      "label": "Агент",
+      "help": "Маршрутизировать сообщения в конкретного агента (agent_key или UUID). Пусто — агент по умолчанию канала."
+    },
     "chat_behavior": {
       "enabled": {
         "label": "Человекоподобная доставка",
@@ -502,8 +539,14 @@
         }
       }
     },
-    "platform": { "label": "Платформа", "help": "Выберите платформу, которую обслуживает эта страница Pancake." },
-    "tiktok_type": { "label": "Тип TikTok", "help": "Выберите тип аккаунта TikTok для этой страницы" },
+    "platform": {
+      "label": "Платформа",
+      "help": "Выберите платформу, которую обслуживает эта страница Pancake."
+    },
+    "tiktok_type": {
+      "label": "Тип TikTok",
+      "help": "Выберите тип аккаунта TikTok для этой страницы"
+    },
     "features.private_reply": {
       "label": "Приватный ответ (комментарий → ЛС)",
       "help": "Отправить единоразовое ЛС комментаторам после публичного ответа. Только Facebook/Instagram. Meta разрешает ЛС в течение 7 дней после комментария."
@@ -608,17 +651,17 @@
       "card": "Карточка"
     },
     "platform": {
-      "facebook":    "Facebook",
-      "instagram":   "Instagram",
-      "threads":     "Threads (бета)",
-      "tiktok":      "TikTok",
-      "youtube":     "YouTube (бета)",
-      "shopee":      "Shopee",
-      "line":        "Line",
-      "google":      "Google",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "threads": "Threads (бета)",
+      "tiktok": "TikTok",
+      "youtube": "YouTube (бета)",
+      "shopee": "Shopee",
+      "line": "Line",
+      "google": "Google",
       "chat_plugin": "Chat Plugin",
-      "lazada":      "Lazada",
-      "tokopedia":   "Tokopedia"
+      "lazada": "Lazada",
+      "tokopedia": "Tokopedia"
     }
   },
   "groupOverrides": {
@@ -791,5 +834,50 @@
         "urlUnknown": "URL установки недоступен. Откройте UI goclaw через ваш публичный URL и повторите из выпадающего списка."
       }
     }
+  },
+  "rooms": {
+    "title": "Групповые комнаты",
+    "description": "Настройка автоматической маршрутизации нескольких ботов в группах",
+    "privacyWarningTitle": "Режим приватности Telegram ВКЛЮЧЕН",
+    "privacyWarningBody": "Боты ({{bots}}) не видят сообщения без @упоминания. Отключите Privacy Mode в @BotFather (/setprivacy -> Disable) или назначьте бота админом.",
+    "createRoom": "Добавить комнату",
+    "editRoom": "Редактировать комнату",
+    "cancelEdit": "Отмена",
+    "platform": "Платформа",
+    "chatId": "Chat ID",
+    "topicId": "Topic ID",
+    "optional": "Необязательно",
+    "mode": "Режим маршрутизации",
+    "modeAuto": "auto (оценка LLM)",
+    "modeFixed": "fixed (только @упоминания)",
+    "maxResponders": "Макс. отвечающих",
+    "fallbackAgent": "Резервный агент",
+    "silentIfNone": "Молчать, если никто не прошел порог",
+    "members": "Участники комнаты",
+    "addMember": "Добавить участника",
+    "channelInstanceId": "Инстанс канала (напр. tg-ke-toan)",
+    "agentId": "Agent key (напр. ke-toan)",
+    "botUsername": "Username бота (опционально)",
+    "roleDescription": "Описание роли для роутера...",
+    "saveRoom": "Сохранить комнату",
+    "saving": "Сохранение...",
+    "saved": "Комната сохранена",
+    "deleted": "Комната удалена",
+    "loadError": "Не удалось загрузить комнаты",
+    "saveError": "Не удалось сохранить комнату",
+    "deleteError": "Не удалось удалить комнату",
+    "chatIdRequired": "Требуется Chat ID",
+    "configuredRooms": "Настроенные комнаты",
+    "noRooms": "Групповые комнаты еще не настроены.",
+    "actions": "Действия",
+    "edit": "Изменить",
+    "decisionsTitle": "Решения маршрутизации",
+    "decisionsPrivacyNote": "Текст сообщений не сохраняется — только метаданные, оценки и задержка.",
+    "noDecisions": "Решений маршрутизации пока нет.",
+    "time": "Время",
+    "decidedAgents": "Выбранные агенты",
+    "scores": "Оценки",
+    "latency": "Задержка",
+    "silent": "(тишина)"
   }
 }

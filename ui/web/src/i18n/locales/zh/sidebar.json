@@ -15,6 +15,7 @@
     "importExport": "Import & Export",
     "builtinTools": "内置工具",
     "channels": "Channel",
+    "rooms": "群组路由",
     "webhooks": "Webhook",
     "contacts": "联系人",
     "chat": "对话",

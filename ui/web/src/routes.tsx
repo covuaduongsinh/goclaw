@@ -45,6 +45,9 @@ const TracesPage = lazyWithRetry(() =>
 const ChannelsPage = lazyWithRetry(() =>
   import("@/pages/channels/channels-page").then((m) => ({ default: m.ChannelsPage })),
 );
+const RoomsPage = lazyWithRetry(() =>
+  import("@/pages/rooms/rooms-page").then((m) => ({ default: m.RoomsPage })),
+);
 const ApprovalsPage = lazyWithRetry(() =>
   import("@/pages/approvals/approvals-page").then((m) => ({ default: m.ApprovalsPage })),
 );
@@ -191,6 +194,7 @@ export function AppRoutes() {
           <Route path={ROUTES.API_KEYS} element={<RequireAdmin><ApiKeysPage /></RequireAdmin>} />
           <Route path={ROUTES.CHANNELS} element={<RequireAdmin><ChannelsPage key="list" /></RequireAdmin>} />
           <Route path={ROUTES.CHANNEL_DETAIL} element={<RequireAdmin><ChannelsPage key="detail" /></RequireAdmin>} />
+          <Route path={ROUTES.ROOMS} element={<RequireAdmin><RoomsPage /></RequireAdmin>} />
           <Route path={ROUTES.WEBHOOKS} element={<RequireAdmin><WebhooksPage /></RequireAdmin>} />
           <Route path={ROUTES.NODES} element={<RequireAdmin><NodesPage /></RequireAdmin>} />
           <Route path={ROUTES.WORKSTATIONS} element={<RequireAdmin><WorkstationsPage /></RequireAdmin>} />

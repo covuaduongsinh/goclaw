@@ -79,6 +79,7 @@ func NewSQLiteStores(cfg store.StoreConfig) (*store.Stores, error) {
 		Approvals:              NewSQLiteApprovalStore(db),
 		RunEffects:             NewSQLiteRunEffectStore(db),
 		Composio:               NewSQLiteComposioStore(db),
+		Rooms:                  NewSQLiteRoomStore(db),
 		EvolutionMetrics:       NewSQLiteEvolutionMetricsStore(db),
 		EvolutionSuggestions:   NewSQLiteEvolutionSuggestionStore(db),
 		KnowledgeGraph:         NewSQLiteKnowledgeGraphStore(db),

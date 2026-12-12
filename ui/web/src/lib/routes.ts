@@ -20,6 +20,7 @@ export const ROUTES = {
   USAGE: "/usage",
   CHANNELS: "/channels",
   CHANNEL_DETAIL: "/channels/:id",
+  ROOMS: "/rooms",
   CONTACTS: "/contacts",
   APPROVALS: "/approvals",
   NODES: "/nodes",

@@ -274,8 +274,13 @@
     }
   },
   "fieldConfig": {
-    "token": { "label": "봇 토큰", "help": "@BotFather에서 받은 토큰" },
-    "bot_token": { "label": "봇 토큰" },
+    "token": {
+      "label": "봇 토큰",
+      "help": "@BotFather에서 받은 토큰"
+    },
+    "bot_token": {
+      "label": "봇 토큰"
+    },
     "app_token": {
       "label": "앱 레벨 토큰",
       "help": "connections:write 범위의 앱 레벨 토큰 (소켓 모드에 필요)"
@@ -284,14 +289,23 @@
       "label": "사용자 토큰 (선택사항)",
       "help": "선택사항: 커스텀 봇 식별을 위한 사용자 OAuth 토큰. 기본 봇 식별을 사용하려면 비워두세요."
     },
-    "app_id": { "label": "앱 ID" },
-    "app_secret": { "label": "앱 시크릿" },
-    "encrypt_key": { "label": "암호화 키", "help": "웹훅 모드용" },
+    "app_id": {
+      "label": "앱 ID"
+    },
+    "app_secret": {
+      "label": "앱 시크릿"
+    },
+    "encrypt_key": {
+      "label": "암호화 키",
+      "help": "웹훅 모드용"
+    },
     "verification_token": {
       "label": "인증 토큰",
       "help": "웹훅 모드용"
     },
-    "webhook_secret": { "label": "웹훅 시크릿" },
+    "webhook_secret": {
+      "label": "웹훅 시크릿"
+    },
     "api_server": {
       "label": "API 서버 URL",
       "help": "대용량 파일 업로드(최대 2GB)를 위한 커스텀 Telegram Bot API 서버. 기본값을 사용하려면 비워두세요."
@@ -304,8 +318,12 @@
       "label": "HTTP 프록시",
       "help": "HTTP 프록시를 통해 봇 트래픽 라우팅"
     },
-    "dm_policy": { "label": "DM 정책" },
-    "group_policy": { "label": "그룹 정책" },
+    "dm_policy": {
+      "label": "DM 정책"
+    },
+    "group_policy": {
+      "label": "그룹 정책"
+    },
     "require_mention": {
       "label": "그룹에서 @멘션 필요",
       "disabledHint": "멀티봇 모드는 항상 모든 메시지를 수신합니다"
@@ -334,15 +352,25 @@
       "label": "추론 표시",
       "help": "답변 전에 AI 사고를 별도 메시지로 표시 (스트리밍 필요)"
     },
-    "reaction_level": { "label": "반응 수준" },
-    "media_max_mb": { "label": "최대 미디어 크기 (MB)" },
-    "link_preview": { "label": "링크 미리보기" },
-    "allow_from": { "label": "허용된 사용자" },
+    "reaction_level": {
+      "label": "반응 수준"
+    },
+    "media_max_mb": {
+      "label": "최대 미디어 크기 (MB)"
+    },
+    "link_preview": {
+      "label": "링크 미리보기"
+    },
+    "allow_from": {
+      "label": "허용된 사용자"
+    },
     "block_reply": {
       "label": "블록 응답",
       "help": "도구 반복 중 중간 텍스트 전달"
     },
-    "domain": { "label": "도메인" },
+    "domain": {
+      "label": "도메인"
+    },
     "connection_mode": {
       "label": "연결 모드",
       "help": "WebSocket은 공개 IP가 필요 없습니다 — 아웃바운드 연결만 사용"
@@ -355,12 +383,16 @@
       "label": "웹훅 경로",
       "help": "Lark 이벤트를 위한 메인 서버 경로"
     },
-    "webhook_url": { "label": "웹훅 URL" },
+    "webhook_url": {
+      "label": "웹훅 URL"
+    },
     "topic_session_mode": {
       "label": "토픽 세션 모드",
       "help": "세션 격리를 위해 스레드 root_id 사용"
     },
-    "render_mode": { "label": "렌더링 모드" },
+    "render_mode": {
+      "label": "렌더링 모드"
+    },
     "text_chunk_limit": {
       "label": "텍스트 청크 제한",
       "help": "메시지당 최대 문자 수"
@@ -393,8 +425,13 @@
       "label": "도구 허용 목록",
       "help": "이 그룹에서 에이전트가 사용할 수 있는 도구 제한"
     },
-    "system_prompt": { "label": "시스템 프롬프트" },
-    "agent_id": { "label": "Agent", "help": "메시지를 특정 agent(agent_key 또는 UUID)로 라우팅합니다. 비워 두면 채널 기본 agent를 사용합니다." }
+    "system_prompt": {
+      "label": "시스템 프롬프트"
+    },
+    "agent_id": {
+      "label": "Agent",
+      "help": "메시지를 특정 agent(agent_key 또는 UUID)로 라우팅합니다. 비워 두면 채널 기본 agent를 사용합니다."
+    }
   },
   "fieldOptions": {
     "block_reply": {
@@ -561,5 +598,50 @@
     "relinkDevice": "기기 재연결",
     "connectedSuccess": "✅ WhatsApp이 성공적으로 연결되었습니다!",
     "tabQrCode": "QR 코드"
+  },
+  "rooms": {
+    "title": "그룹 룸",
+    "description": "그룹 채팅의 다중 봇 자동 라우팅 설정",
+    "privacyWarningTitle": "Telegram 개인정보 보호 모드 켜짐",
+    "privacyWarningBody": "봇({{bots}})이 @멘션 없는 그룹 메시지를 읽지 못합니다. @BotFather에서 Privacy Mode를 끄거나(/setprivacy -> Disable) 그룹 관리자로 지정하세요.",
+    "createRoom": "그룹 룸 추가",
+    "editRoom": "그룹 룸 편집",
+    "cancelEdit": "취소",
+    "platform": "플랫폼",
+    "chatId": "Chat ID",
+    "topicId": "Topic ID",
+    "optional": "선택 사항",
+    "mode": "라우팅 모드",
+    "modeAuto": "auto (LLM 점수)",
+    "modeFixed": "fixed (@멘션 게이트)",
+    "maxResponders": "최대 응답 봇 수",
+    "fallbackAgent": "폴백 에이전트",
+    "silentIfNone": "임계값 이상인 에이전트가 없으면 무응답",
+    "members": "룸 멤버",
+    "addMember": "멤버 추가",
+    "channelInstanceId": "채널 인스턴스 (예: tg-ke-toan)",
+    "agentId": "에이전트 키 (예: ke-toan)",
+    "botUsername": "봇 사용자명 (선택)",
+    "roleDescription": "라우터용 역할 설명...",
+    "saveRoom": "룸 저장",
+    "saving": "저장 중...",
+    "saved": "룸이 저장되었습니다",
+    "deleted": "룸이 삭제되었습니다",
+    "loadError": "룸 목록을 불러오지 못했습니다",
+    "saveError": "룸 저장에 실패했습니다",
+    "deleteError": "룸 삭제에 실패했습니다",
+    "chatIdRequired": "Chat ID가 필요합니다",
+    "configuredRooms": "구성된 룸",
+    "noRooms": "구성된 그룹 룸이 없습니다.",
+    "actions": "작업",
+    "edit": "편집",
+    "decisionsTitle": "라우팅 결정 기록",
+    "decisionsPrivacyNote": "메시지 본문은 저장되지 않으며 결정 메타데이터, 점수, 지연 시간만 저장됩니다.",
+    "noDecisions": "기록된 라우팅 결정이 없습니다.",
+    "time": "시간",
+    "decidedAgents": "선택된 에이전트",
+    "scores": "점수",
+    "latency": "지연",
+    "silent": "(무응답)"
   }
 }

@@ -84,6 +84,7 @@ type Manager struct {
 	contactCollector    *store.ContactCollector
 	systemMessages      *systemmessages.Resolver
 	approvalDecider     ApprovalDecider
+	roomRouter          RoomRouterFunc
 }
 
 type asyncTask struct {
@@ -241,6 +242,22 @@ func (m *Manager) SetApprovalDecider(fn ApprovalDecider) {
 	}
 }
 
+// SetRoomRouter registers the multi-bot group routing callback on all RoomRoutedChannel instances.
+func (m *Manager) SetRoomRouter(fn RoomRouterFunc) {
+	m.mu.Lock()
+	m.roomRouter = fn
+	chs := make([]Channel, 0, len(m.channels))
+	for _, ch := range m.channels {
+		chs = append(chs, ch)
+	}
+	m.mu.Unlock()
+	for _, ch := range chs {
+		if rrc, ok := ch.(RoomRoutedChannel); ok {
+			rrc.SetRoomRouter(fn)
+		}
+	}
+}
+
 // SendApprovalCard delivers an interactive approval card if channelName supports it.
 // Returns true if the card was delivered; false if the channel does not support cards or failed.
 func (m *Manager) SendApprovalCard(ctx context.Context, channelName, chatID string, card ApprovalCard) bool {
@@ -325,6 +342,11 @@ func (m *Manager) RegisterChannel(name string, channel Channel) {
 	if m.approvalDecider != nil {
 		if acc, ok := channel.(ApprovalCardChannel); ok {
 			acc.SetApprovalDecider(m.approvalDecider)
+		}
+	}
+	if m.roomRouter != nil {
+		if rrc, ok := channel.(RoomRoutedChannel); ok {
+			rrc.SetRoomRouter(m.roomRouter)
 		}
 	}
 	m.channels[name] = channel
