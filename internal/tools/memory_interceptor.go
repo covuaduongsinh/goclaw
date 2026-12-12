@@ -170,6 +170,16 @@ func (m *MemoryInterceptor) WriteFile(ctx context.Context, path, content string,
 
 	var previousContent string
 
+	// Credentials never reach memory — including the KG extraction below, which would otherwise
+	// still see the raw text (the store guard only protects what is persisted). Redacting before
+	// the overwrite comparison keeps "previous content" warnings truthful, and logging here is the
+	// only place the count is known (the guard later sees already-clean text).
+	content, nRedacted, redactTypes := RedactMemorySecrets(content)
+	if nRedacted > 0 {
+		slog.Warn("security.memory_redacted", "tenant", store.TenantIDFromContext(ctx).String(),
+			"agent", agentStr, "path", relPath, "count", nRedacted, "types", redactTypes)
+	}
+
 	if appendMode {
 		// Append: read existing content and merge with separator.
 		existing, err := m.memStore.GetDocument(ctx, agentStr, userID, relPath)
@@ -183,6 +193,9 @@ func (m *MemoryInterceptor) WriteFile(ctx context.Context, path, content string,
 			previousContent = oldContent
 		}
 	}
+
+	// The merged text may include legacy (pre-guard) content; keep it out of KG extraction too.
+	content, _, _ = RedactMemorySecrets(content)
 
 	// Write document to DB
 	if err := m.memStore.PutDocument(ctx, agentStr, userID, relPath, content); err != nil {

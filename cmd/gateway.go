@@ -44,6 +44,7 @@ import (
 	mcpbridge "github.com/nextlevelbuilder/goclaw/internal/mcp"
 	mcpoauth "github.com/nextlevelbuilder/goclaw/internal/mcp/oauth"
 	"github.com/nextlevelbuilder/goclaw/internal/media"
+	"github.com/nextlevelbuilder/goclaw/internal/memoryguard"
 	"github.com/nextlevelbuilder/goclaw/internal/orchestration"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
@@ -309,6 +310,14 @@ func runGateway() {
 	if pgStores != nil && pgStores.AgentLinks != nil && pgStores.Agents != nil {
 		pgStores.AgentLinks = departmentlinks.Wrap(pgStores.AgentLinks, pgStores.Agents, pgStores.SystemConfigs)
 	}
+	// Memory guard (internal/memoryguard): redact credentials on every memory/episodic write and
+	// keep MEMORY.md within budget by archiving. Must run before anything captures the stores.
+	memoryguard.Wrap(pgStores, memoryguard.Options{MaxChars: func() int {
+		if m := cfg.Agents.Defaults.Memory; m != nil {
+			return m.MaxChars
+		}
+		return 0
+	}})
 	if browserMgr != nil && pgStores != nil && pgStores.BrowserCookies != nil && cfg.Tools.Browser.CookieSyncEnabled {
 		browserMgr.SetCookieProvider(newStoreBrowserCookieProvider(pgStores.BrowserCookies))
 	}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/audio"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/memoryguard"
 	"github.com/nextlevelbuilder/goclaw/internal/edition"
 	"github.com/nextlevelbuilder/goclaw/internal/gateway/methods"
 	httpapi "github.com/nextlevelbuilder/goclaw/internal/http"
@@ -131,7 +132,7 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 				d.cfg.ApplySystemConfigs(sysConfigs)
 				// Update PGMemoryStore chunk config so new documents use updated settings
 				if mem := d.cfg.Agents.Defaults.Memory; mem != nil {
-					if pgMem, ok := d.pgStores.Memory.(*pg.PGMemoryStore); ok {
+					if pgMem, ok := memoryguard.UnwrapMemory(d.pgStores.Memory).(*pg.PGMemoryStore); ok {
 						pgMem.UpdateChunkConfig(mem.MaxChunkLen, mem.ChunkOverlap)
 					}
 				}
