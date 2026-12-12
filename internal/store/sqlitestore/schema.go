@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 65
+const SchemaVersion = 66
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -128,6 +128,27 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);`,
+	// Version 65 → 66: Composio tenant settings & connected accounts (GĐ6).
+	65: `CREATE TABLE IF NOT EXISTS composio_settings (
+    tenant_id         TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    api_key_encrypted TEXT NOT NULL DEFAULT '',
+    enabled           INTEGER NOT NULL DEFAULT 0,
+    enabled_toolkits  TEXT NOT NULL DEFAULT '[]',
+    auth_configs      TEXT NOT NULL DEFAULT '{}',
+    updated_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE TABLE IF NOT EXISTS composio_accounts (
+    id                   TEXT NOT NULL PRIMARY KEY,
+    tenant_id            TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id              VARCHAR(255) NOT NULL,
+    toolkit              VARCHAR(100) NOT NULL,
+    composio_account_ref VARCHAR(255) NOT NULL DEFAULT '',
+    status               VARCHAR(32) NOT NULL DEFAULT 'pending',
+    created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (tenant_id, user_id, toolkit)
+);
+CREATE INDEX IF NOT EXISTS idx_composio_accounts_tenant_user ON composio_accounts(tenant_id, user_id);`,
 	// Version 64 → 65: durable cron occurrences, limits, backoff, and precheck cursor (GĐ5).
 	64: `ALTER TABLE cron_jobs ADD COLUMN max_run_duration_seconds INTEGER NOT NULL DEFAULT 10800;
 ALTER TABLE cron_jobs ADD COLUMN max_daily_runs INTEGER NOT NULL DEFAULT 24;

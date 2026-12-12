@@ -55,6 +55,13 @@ type BridgeTool struct {
 	// "connected=false + wait for health loop". Wired via WithForceReconnect.
 	forceReconnect func(reason string)
 	readOnly       bool // admin-declared read-only (ToolHints.ReadOnlyTools)
+	resultMaxChars int  // max chars before truncation (0 = DefaultResultMaxChars)
+}
+
+// WithResultMaxChars sets the character budget for this MCP tool's output.
+func (t *BridgeTool) WithResultMaxChars(n int) *BridgeTool {
+	t.resultMaxChars = n
+	return t
 }
 
 // WithReadOnly marks the tool as admin-declared read-only; see EffectClass.
@@ -338,10 +345,28 @@ func (t *BridgeTool) Execute(ctx context.Context, args map[string]any) *tools.Re
 		return tools.ErrorResult(msg)
 	}
 
+	text = TruncateResult(text, t.resultMaxChars)
+
 	// Wrap MCP tool results as external/untrusted content to prevent prompt injection.
 	// MCP servers may be third-party and return adversarial content.
 	wrapped := wrapMCPContent(text, t.serverName, t.toolName)
 	return tools.NewResult(wrapped)
+}
+
+// DefaultResultMaxChars is the default character budget for MCP tool outputs (GĐ6).
+const DefaultResultMaxChars = 8000
+
+// TruncateResult caps MCP tool output to maxChars runes (defaulting to DefaultResultMaxChars when <= 0)
+// and appends a truncation notice when clipped.
+func TruncateResult(text string, maxChars int) string {
+	if maxChars <= 0 {
+		maxChars = DefaultResultMaxChars
+	}
+	runes := []rune(text)
+	if len(runes) <= maxChars {
+		return text
+	}
+	return fmt.Sprintf("%s\n...[truncated to %d chars]", string(runes[:maxChars]), maxChars)
 }
 
 // inputSchemaToMap converts mcp.ToolInputSchema to the map format expected by tools.Tool.Parameters().

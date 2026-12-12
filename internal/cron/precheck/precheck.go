@@ -53,8 +53,30 @@ func Run(ctx context.Context, spec Spec, cursor string, httpClient *http.Client,
 		return runHTTPJSON(ctx, spec, cursor, httpClient)
 	case TypeMCPReadonlyTool:
 		return runMCPReadonly(ctx, spec, cursor, mcpCaller)
-	case TypeCalendarWindow, TypeNewMail:
-		return Result{}, fmt.Errorf("precheck type %q requires Composio (GĐ6)", spec.Type)
+	case TypeCalendarWindow:
+		hours := spec.LookaheadHours
+		if hours <= 0 {
+			hours = 36
+		}
+		now := time.Now().UTC()
+		return runMCPReadonly(ctx, Spec{
+			Type:     TypeMCPReadonlyTool,
+			MCPServer: "composio",
+			MCPTool:  "GOOGLECALENDAR_FIND_EVENT",
+			MCPArgs: map[string]any{
+				"timeMin": now.Format(time.RFC3339),
+				"timeMax": now.Add(time.Duration(hours) * time.Hour).Format(time.RFC3339),
+			},
+			JSONPath: spec.JSONPath,
+		}, cursor, mcpCaller)
+	case TypeNewMail:
+		return runMCPReadonly(ctx, Spec{
+			Type:      TypeMCPReadonlyTool,
+			MCPServer: "composio",
+			MCPTool:   "GMAIL_FETCH_EMAILS",
+			MCPArgs:   map[string]any{"max_results": 5, "query": "is:unread"},
+			JSONPath:  spec.JSONPath,
+		}, cursor, mcpCaller)
 	default:
 		return Result{}, fmt.Errorf("unknown precheck type %q", spec.Type)
 	}

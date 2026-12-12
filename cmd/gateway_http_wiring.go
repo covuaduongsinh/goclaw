@@ -9,6 +9,7 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/audio"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/composio"
 	"github.com/nextlevelbuilder/goclaw/internal/memoryguard"
 	"github.com/nextlevelbuilder/goclaw/internal/edition"
 	"github.com/nextlevelbuilder/goclaw/internal/gateway/methods"
@@ -88,6 +89,16 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 	if d.pgStores != nil && d.pgStores.Teams != nil {
 		d.server.SetTeamAttachmentsHandler(httpapi.NewTeamAttachmentsHandler(d.pgStores.Teams, d.workspace))
 		d.server.SetWorkspaceUploadHandler(httpapi.NewWorkspaceUploadHandler(d.pgStores.Teams, d.workspace, d.msgBus))
+	}
+	if d.pgStores != nil && d.pgStores.Composio != nil {
+		encKey := os.Getenv("GOCLAW_ENCRYPTION_KEY")
+		if encKey == "" && d.cfg != nil {
+			encKey = d.cfg.Gateway.Token
+		}
+		if encKey != "" {
+			compSvc := composio.NewService(d.pgStores.Composio, nil, encKey)
+			d.server.SetComposioHandler(httpapi.NewComposioHandler(compSvc, d.pgStores.Tenants))
+		}
 	}
 	if h.builtinTools != nil {
 		d.server.SetBuiltinToolsHandler(h.builtinTools)

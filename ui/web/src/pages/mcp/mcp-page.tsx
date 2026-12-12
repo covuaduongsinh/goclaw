@@ -13,6 +13,7 @@ import { useMCP, type MCPServerData, type MCPServerInput } from "./hooks/use-mcp
 import { MCPFormDialog } from "./mcp-form-dialog";
 import { MCPToolsDialog } from "./mcp-tools-dialog";
 import { MCPOAuthDialog } from "./mcp-oauth-dialog";
+import { ComposioPanel } from "./composio-panel";
 import { useMinLoading } from "@/hooks/use-min-loading";
 import { useDeferredLoading } from "@/hooks/use-deferred-loading";
 import { usePagination } from "@/hooks/use-pagination";
@@ -307,6 +308,8 @@ export function MCPPage() {
           />
         </Suspense>
       )}
+
+      <ComposioPanel />
     </div>
   );
 }

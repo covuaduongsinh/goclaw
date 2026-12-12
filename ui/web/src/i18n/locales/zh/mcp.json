@@ -170,5 +170,23 @@
     "saveFailed": "保存凭据失败",
     "deleteFailed": "删除凭据失败",
     "mergeHint": "聊天用户（Telegram、Discord 等）需要先通过联系人页面合并为租户用户，才能设置独立凭证。"
+  },
+  "composio": {
+    "title": "Composio 集成",
+    "description": "通过 Composio MCP 连接 500+ 办公应用（Gmail、Sheets、Drive、Calendar...）。",
+    "enabled": "启用 Composio",
+    "apiKey": "Composio API Key",
+    "apiKeySet": "已配置（隐藏）",
+    "toolkits": "启用的工具包（逗号分隔）",
+    "authConfigs": "Auth Config ID（每行 toolkit=ac_id）",
+    "save": "保存设置",
+    "saved": "Composio 设置已保存",
+    "connectedApps": "我已连接的应用",
+    "connectToolkit": "工具包名称（如 gmail）",
+    "connectBtn": "连接应用",
+    "sharedAccounts": "部门共享账号",
+    "sharedName": "账号名称（如 sales）",
+    "connectShared": "创建共享连接链接",
+    "noAccounts": "暂无已连接账号。"
   }
 }

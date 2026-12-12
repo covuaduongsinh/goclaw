@@ -691,6 +691,10 @@ func (s *Server) SetMCPUserCredentialsHandler(h *httpapi.MCPUserCredentialsHandl
 	s.handlers = append(s.handlers, h)
 }
 
+func (s *Server) SetComposioHandler(h *httpapi.ComposioHandler) {
+	s.handlers = append(s.handlers, h)
+}
+
 // SetChannelInstancesHandler sets the channel instance CRUD handler.
 func (s *Server) SetChannelInstancesHandler(h *httpapi.ChannelInstancesHandler) {
 	s.handlers = append(s.handlers, h)

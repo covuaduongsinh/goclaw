@@ -47,6 +47,7 @@ type Stores struct {
 	MemoryRevisions       MemoryRevisionStore
 	Approvals             ApprovalStore
 	RunEffects            RunEffectStore
+	Composio              ComposioStore
 	EvolutionMetrics      EvolutionMetricsStore
 	EvolutionSuggestions  EvolutionSuggestionStore
 	BitrixPortals         BitrixPortalStore

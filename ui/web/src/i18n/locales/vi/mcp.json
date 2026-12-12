@@ -170,5 +170,23 @@
     "saveFailed": "Lưu credentials thất bại",
     "deleteFailed": "Xóa credentials thất bại",
     "mergeHint": "Người dùng chat (Telegram, Discord...) cần được gộp vào tenant user qua trang Contacts trước khi có thể thiết lập credentials riêng."
+  },
+  "composio": {
+    "title": "Tích hợp Composio",
+    "description": "Kết nối 500+ ứng dụng văn phòng (Gmail, Sheets, Drive, Calendar...) qua Composio MCP.",
+    "enabled": "Bật Composio",
+    "apiKey": "Composio API Key",
+    "apiKeySet": "Đã cấu hình (ẩn)",
+    "toolkits": "Toolkit được bật (cách nhau bằng dấu phẩy)",
+    "authConfigs": "Auth Config ID (mỗi dòng toolkit=ac_id)",
+    "save": "Lưu cấu hình",
+    "saved": "Đã lưu cấu hình Composio",
+    "connectedApps": "Ứng dụng đã kết nối của tôi",
+    "connectToolkit": "Tên toolkit (vd: gmail)",
+    "connectBtn": "Kết nối ứng dụng",
+    "sharedAccounts": "Tài khoản dùng chung phòng ban",
+    "sharedName": "Tên tài khoản (vd: hocvu)",
+    "connectShared": "Tạo link kết nối chung",
+    "noAccounts": "Chưa có tài khoản nào được kết nối."
   }
 }

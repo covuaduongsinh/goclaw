@@ -170,5 +170,23 @@
     "saveFailed": "Failed to save credentials",
     "deleteFailed": "Failed to delete credentials",
     "mergeHint": "Chat users (Telegram, Discord, etc.) must be merged into a tenant user first via Contacts page before they can have per-user credentials."
+  },
+  "composio": {
+    "title": "Composio Integrations",
+    "description": "Connect 500+ office apps (Gmail, Sheets, Drive, Calendar...) via Composio MCP.",
+    "enabled": "Enable Composio",
+    "apiKey": "Composio API Key",
+    "apiKeySet": "Configured (hidden)",
+    "toolkits": "Enabled Toolkits (comma-separated)",
+    "authConfigs": "Auth Config IDs (toolkit=ac_id per line)",
+    "save": "Save Settings",
+    "saved": "Composio settings saved",
+    "connectedApps": "My Connected Apps",
+    "connectToolkit": "Toolkit slug (e.g. gmail)",
+    "connectBtn": "Connect App",
+    "sharedAccounts": "Shared Department Accounts",
+    "sharedName": "Account name (e.g. sales)",
+    "connectShared": "Create Shared Link",
+    "noAccounts": "No connected accounts yet."
   }
 }
