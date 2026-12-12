@@ -100,6 +100,9 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 			d.server.SetComposioHandler(httpapi.NewComposioHandler(compSvc, d.pgStores.Tenants))
 		}
 	}
+	if d.pgStores != nil && d.pgStores.Rooms != nil {
+		d.server.SetRoomRouterHandler(httpapi.NewRoomRouterHandler(d.pgStores.Rooms, d.pgStores.Tenants, d.channelMgr))
+	}
 	if h.builtinTools != nil {
 		d.server.SetBuiltinToolsHandler(h.builtinTools)
 	}

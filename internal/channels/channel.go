@@ -202,6 +202,28 @@ type ApprovalCardChannel interface {
 	SetApprovalDecider(fn ApprovalDecider)
 }
 
+// RoomRouteInput carries the minimal metadata needed to coordinate multi-bot group routing.
+type RoomRouteInput struct {
+	Platform       string
+	ChatID         string
+	TopicID        string
+	MessageKey     string
+	SenderID       string
+	SenderUsername string
+	SenderIsBot    bool
+	Text           string
+	MyAgentID      string
+}
+
+// RoomRouterFunc decides whether the calling bot's agent should respond to an unmentioned group message.
+// Returns handled=false to fall back to the channel's normal fixed/mention-gate behavior.
+type RoomRouterFunc func(ctx context.Context, in RoomRouteInput) (handled bool, shouldRespond bool)
+
+// RoomRoutedChannel is optionally implemented by channels that support multi-bot room routing.
+type RoomRoutedChannel interface {
+	SetRoomRouter(fn RoomRouterFunc)
+}
+
 // WebhookChannel extends Channel with an HTTP handler that can be mounted
 // on the main gateway mux instead of starting a separate HTTP server.
 // This allows webhook-based channels (e.g. Feishu/Lark) to share the main

@@ -2537,3 +2537,44 @@ CREATE TABLE IF NOT EXISTS composio_accounts (
     UNIQUE (tenant_id, user_id, toolkit)
 );
 CREATE INDEX IF NOT EXISTS idx_composio_accounts_tenant_user ON composio_accounts(tenant_id, user_id);
+
+-- Tables: chat_rooms, chat_room_members, room_decisions (GĐ7)
+CREATE TABLE IF NOT EXISTS chat_rooms (
+    id             TEXT NOT NULL PRIMARY KEY,
+    tenant_id      TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    platform       VARCHAR(64) NOT NULL,
+    chat_id        VARCHAR(255) NOT NULL,
+    topic_id       VARCHAR(64) NOT NULL DEFAULT '',
+    mode           VARCHAR(20) NOT NULL DEFAULT 'fixed',
+    fallback_agent VARCHAR(255) NOT NULL DEFAULT '',
+    max_responders INTEGER NOT NULL DEFAULT 1,
+    silent_if_none INTEGER NOT NULL DEFAULT 0,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (tenant_id, platform, chat_id, topic_id)
+);
+
+CREATE TABLE IF NOT EXISTS chat_room_members (
+    id                  TEXT NOT NULL PRIMARY KEY,
+    room_id             TEXT NOT NULL REFERENCES chat_rooms(id) ON DELETE CASCADE,
+    channel_instance_id VARCHAR(255) NOT NULL,
+    agent_id            VARCHAR(255) NOT NULL,
+    role_description    TEXT NOT NULL DEFAULT '',
+    bot_username        VARCHAR(255) NOT NULL DEFAULT '',
+    UNIQUE (room_id, channel_instance_id)
+);
+
+CREATE TABLE IF NOT EXISTS room_decisions (
+    id             TEXT NOT NULL PRIMARY KEY,
+    tenant_id      TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    platform       VARCHAR(64) NOT NULL,
+    chat_id        VARCHAR(255) NOT NULL,
+    message_key    VARCHAR(255) NOT NULL,
+    message_hash   VARCHAR(64) NOT NULL DEFAULT '',
+    decided_agents TEXT NOT NULL DEFAULT '[]',
+    probs          TEXT NOT NULL DEFAULT '{}',
+    latency_ms     INTEGER NOT NULL DEFAULT 0,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE (tenant_id, platform, chat_id, message_key)
+);
+CREATE INDEX IF NOT EXISTS idx_room_decisions_created ON room_decisions(tenant_id, created_at DESC);

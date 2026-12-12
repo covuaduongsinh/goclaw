@@ -22,6 +22,20 @@ func (c *Channel) SetApprovalDecider(fn channels.ApprovalDecider) {
 	c.approvalDecider.Store(&fn)
 }
 
+// SetRoomRouter registers the multi-bot group routing callback.
+func (c *Channel) SetRoomRouter(fn channels.RoomRouterFunc) {
+	if fn == nil {
+		c.roomRouter.Store(nil)
+		return
+	}
+	c.roomRouter.Store(&fn)
+}
+
+// CanReadAllGroupMessages reports whether Telegram privacy mode is disabled for this bot.
+func (c *Channel) CanReadAllGroupMessages() bool {
+	return c.canReadAllGroupMessages.Load()
+}
+
 // SendApprovalCard sends an interactive inline-keyboard message to chatID for an approval request.
 func (c *Channel) SendApprovalCard(ctx context.Context, chatID string, card channels.ApprovalCard) error {
 	if c.bot == nil {

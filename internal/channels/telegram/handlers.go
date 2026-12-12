@@ -279,8 +279,73 @@ func (c *Channel) handleMessage(ctx context.Context, update telego.Update) {
 	//   "strict" (default): only respond when explicitly @mentioned (require_mention=true)
 	//   "yield": respond to all messages UNLESS another bot/user is @mentioned (and not us)
 	//            — enables "shared group" where all bots listen, but yield when someone is called by name
+	roomRoutedRespond := false
+	if isGroup {
+		botUsername := c.bot.Username()
+		explicitTarget := c.detectMention(message, botUsername) ||
+			c.hasOtherMention(message, botUsername) ||
+			(msgCtx.ReplyInfo != nil && msgCtx.ReplyInfo.IsBotReply)
+		if !explicitTarget {
+			if rrPtr := c.roomRouter.Load(); rrPtr != nil && *rrPtr != nil {
+				// Respect pairing guard before running LLM room router or recording history.
+				groupAllowed := true
+				if topicCfg.groupPolicy == "pairing" && c.PairingService() != nil && !c.IsGroupApproved(chatIDStr) {
+					groupSenderID := fmt.Sprintf("group:%d", chatID)
+					paired, pairErr := c.PairingService().IsPaired(ctx, groupSenderID, c.Name())
+					if pairErr != nil {
+						slog.Warn("security.pairing_check_failed, denying access (fail-closed)",
+							"group_sender", groupSenderID, "channel", c.Name(), "error", pairErr)
+					}
+					if paired {
+						c.MarkGroupApproved(chatIDStr)
+					} else {
+						groupAllowed = false
+					}
+				}
+				if !groupAllowed {
+					return
+				}
+
+				topicStr := ""
+				if messageThreadID > 0 {
+					topicStr = fmt.Sprintf("%d", messageThreadID)
+				}
+				handled, shouldRespond := (*rrPtr)(ctx, channels.RoomRouteInput{
+					Platform:       channels.TypeTelegram,
+					ChatID:         chatIDStr,
+					TopicID:        topicStr,
+					MessageKey:     fmt.Sprintf("%d", message.MessageID),
+					SenderID:       senderID,
+					SenderUsername: user.Username,
+					SenderIsBot:    user.IsBot,
+					Text:           content,
+					MyAgentID:      c.effectiveInboundAgentID(ctx, chatIDStr, messageThreadID, isGroup),
+				})
+				if handled {
+					if !shouldRespond {
+						c.GroupHistory().Record(localKey, channels.HistoryEntry{
+							Sender:    senderLabel,
+							SenderID:  senderID,
+							Body:      content,
+							MediaRefs: extractMediaRefs(message),
+							Timestamp: time.Unix(int64(message.Date), 0),
+							MessageID: fmt.Sprintf("%d", message.MessageID),
+						}, c.HistoryLimit())
+						if cc := c.ContactCollector(); cc != nil {
+							contactName := strings.TrimSpace(user.FirstName + " " + user.LastName)
+							cc.EnsureContact(ctx, c.Type(), c.Name(), senderID, userID, contactName, user.Username, "group", "user", "", "")
+							cc.EnsureContact(ctx, c.Type(), c.Name(), chatIDStr, "", message.Chat.Title, "", "group", "group", "", "")
+						}
+						return
+					}
+					roomRoutedRespond = true
+				}
+			}
+		}
+	}
+
 	mentionMode := topicCfg.effectiveMentionMode(c.mentionMode)
-	if isGroup && (topicCfg.effectiveRequireMention(c.RequireMention()) || mentionMode == "yield") {
+	if isGroup && !roomRoutedRespond && (topicCfg.effectiveRequireMention(c.RequireMention()) || mentionMode == "yield") {
 		botUsername := c.bot.Username()
 
 		// In yield mode, skip messages from other bots to prevent infinite loops.
