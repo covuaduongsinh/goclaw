@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
@@ -118,6 +119,9 @@ func (l *Loop) runMemoryFlush(ctx context.Context, sessionKey string, settings *
 
 	flushCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
+	// The flush only writes the agent's own memory files, nobody is waiting on it and there is no
+	// turn to resume: it must never create persistent approval requests.
+	flushCtx = approval.WithLevel(flushCtx, approval.LevelFull)
 
 	// Build messages: system prompt + history summary + flush prompt
 	history := l.sessions.GetHistory(ctx, sessionKey)

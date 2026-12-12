@@ -412,4 +412,13 @@ const (
 	MsgMemoryRevisionNoop      = "error.memory_revision_noop"
 	MsgMemoryRevisionConflict = "error.memory_revision_conflict"
 	MsgMemoryRevisionNotUndoable = "error.memory_revision_not_undoable"
+
+	// Tool approvals (GĐ4b)
+	MsgApprovalNotFound = "error.approval_not_found"
+	MsgApprovalNotApprover = "error.approval_not_approver"
+	MsgApprovalNotPending = "error.approval_not_pending"
+	MsgApprovalWaitingChat = "approval.waiting_chat"
+	MsgApprovalGrantedChat = "approval.granted_chat"
+	MsgApprovalDeniedChat = "approval.denied_chat"
+	MsgApprovalExpiredChat = "approval.expired_chat"
 )

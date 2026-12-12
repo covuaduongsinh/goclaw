@@ -15,6 +15,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/config"
 	"github.com/nextlevelbuilder/goclaw/internal/cronexec"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/sessions"
@@ -124,7 +125,7 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		// Replay guard: if this attempt reaches outward and then fails, cron.ExecuteWithRetry must
 		// not run the job again (it would repeat the message/email/webhook).
 		guard := runguard.NewTracker()
-		cronCtx = runguard.WithTracker(cronCtx, guard)
+		cronCtx = approval.WithUnattended(runguard.WithTracker(cronCtx, guard))
 		if job.Payload.CredentialUserID != "" {
 			cronCtx = store.WithCredentialUserID(cronCtx, job.Payload.CredentialUserID)
 		}

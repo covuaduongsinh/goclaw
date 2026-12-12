@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
 	"github.com/nextlevelbuilder/goclaw/internal/runguard"
@@ -281,7 +282,7 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 		// A retry re-runs the whole turn: once an outward tool (message, send_file, ...)
 		// has fired in this attempt, running again would send it twice.
 		guard := runguard.NewTracker()
-		outCh := t.runAgent(runguard.WithTracker(ctx, guard), agent.RunRequest{
+		outCh := t.runAgent(approval.WithUnattended(runguard.WithTracker(ctx, guard)), agent.RunRequest{
 			SessionKey:        sessionKey,
 			Message:           prompt,
 			Channel:           channel,

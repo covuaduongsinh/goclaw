@@ -18,6 +18,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/audio"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/channels"
@@ -459,6 +460,8 @@ func bridgeContextMiddleware(gatewayToken string, agentStore store.AgentStore, n
 							// normal agent loop uses (see bridge_server.go makeToolHandler),
 							// instead of exposing all BridgeToolNames unconditionally.
 							ctx = tools.WithToolAgentPolicy(ctx, ag.ParseToolsConfig())
+							// Approval level for tools the CLI calls through this bridge.
+							ctx = approval.WithLevel(ctx, approval.PolicyFromOtherConfig(ag.OtherConfig).Level)
 							groups := ag.ParseShellDenyGroups()
 							if groups != nil {
 								ctx = store.WithShellDenyGroups(ctx, groups)

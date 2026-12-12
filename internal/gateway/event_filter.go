@@ -125,6 +125,13 @@ func clientCanReceiveEvent(c *Client, event bus.Event) bool {
 		return true
 	}
 
+	// Persistent tool approval events carry only ids/tool name/status (no arguments); every client of
+	// the tenant may receive them so approvers without an admin role get the push. Decisions are
+	// authorized server-side.
+	if strings.HasPrefix(event.Name, "tool.approval.") {
+		return true
+	}
+
 	// Zalo personal QR events: admin-only (channel management).
 	if strings.HasPrefix(event.Name, "zalo.personal.") {
 		return false

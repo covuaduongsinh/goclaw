@@ -394,5 +394,12 @@ func init() {
 		MsgMemoryRevisionNoop:      "this revision has nothing to restore",
 		MsgMemoryRevisionConflict: "this file changed after that revision; undo the newer changes first",
 		MsgMemoryRevisionNotUndoable: "archive entries cannot be undone",
+		MsgApprovalNotFound: "approval request not found",
+		MsgApprovalNotApprover: "you are not an approver for this request",
+		MsgApprovalNotPending: "this request was already decided or has expired",
+		MsgApprovalWaitingChat: "⏳ %s is waiting for approval from an approver.",
+		MsgApprovalGrantedChat: "✅ %s was approved; continuing.",
+		MsgApprovalDeniedChat: "⛔ %s was denied by an approver.",
+		MsgApprovalExpiredChat: "⌛ The approval request for %s expired and was not performed.",
 	})
 }

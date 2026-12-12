@@ -76,6 +76,7 @@ func NewSQLiteStores(cfg store.StoreConfig) (*store.Stores, error) {
 		SecureCLIGrants:        NewSQLiteSecureCLIAgentGrantStore(db, cfg.EncryptionKey),
 		Episodic:               NewSQLiteEpisodicStore(db),
 		MemoryRevisions:        NewSQLiteMemoryRevisionStore(db),
+		Approvals:              NewSQLiteApprovalStore(db),
 		EvolutionMetrics:       NewSQLiteEvolutionMetricsStore(db),
 		EvolutionSuggestions:   NewSQLiteEvolutionSuggestionStore(db),
 		KnowledgeGraph:         NewSQLiteKnowledgeGraphStore(db),

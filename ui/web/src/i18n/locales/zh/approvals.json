@@ -29,5 +29,28 @@
     "deniedDesc": "命令已拒绝",
     "denyFailed": "拒绝失败",
     "unknownError": "未知错误"
+  },
+  "toolApprovals": {
+    "title": "工具审批",
+    "description": "智能体已暂停、等待审批人决定的操作",
+    "emptyTitle": "没有待审批的操作",
+    "emptyDescription": "设为“询问”或“对外操作需询问”的智能体发出的请求会显示在这里，重启后仍会保留。",
+    "tool": "工具",
+    "class": "类型",
+    "requestedBy": "请求人",
+    "expires": "{{when}} 过期",
+    "payload": "详情（已隐藏密钥）",
+    "approve": "批准",
+    "deny": "拒绝",
+    "approvedToast": "已批准",
+    "deniedToast": "已拒绝",
+    "failedToast": "无法记录决定",
+    "classes": {
+      "read": "读取",
+      "write_local": "本地修改",
+      "dispatch": "任务委派",
+      "outward": "对外操作",
+      "exec": "执行命令"
+    }
   }
 }

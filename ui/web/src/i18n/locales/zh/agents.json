@@ -272,6 +272,17 @@
       "memoryHint": "情景记忆 + L0自动注入",
       "retrievalTitle": "检索",
       "retrievalHint": "L0/L1/L2渐进式知识加载"
+    },
+    "approval": {
+      "title": "审批",
+      "description": "该智能体无需先询问人员即可执行的操作。",
+      "level": "审批级别",
+      "levelFull": "完全放权——从不询问（默认）",
+      "levelEdits": "仅对外部操作和命令询问",
+      "levelAsk": "对每次修改、外部操作和命令都询问",
+      "levelHint": "委派任务和子智能体的级别不会比发起它们的运行更宽松。",
+      "approvers": "审批人（用户 ID，逗号分隔）",
+      "approversHint": "租户管理员始终可以决定。可添加其他可批准该智能体请求的人员，例如部门负责人。"
     }
   },
   "general": {

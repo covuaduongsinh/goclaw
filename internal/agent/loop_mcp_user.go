@@ -332,6 +332,21 @@ func (l *Loop) executeToolForActor(
 				if pa, ok := t.(tools.PeerKindAware); ok {
 					pa.SetPeerKind(peerKind)
 				}
+				// Same per-call context ExecuteWithContext injects: the approval gate keys requests and
+				// single-use grants on the session, and resume needs the channel/chat to answer in.
+				ctx = tools.WithToolChannel(ctx, channel)
+				ctx = tools.WithToolChatID(ctx, chatID)
+				ctx = tools.WithToolPeerKind(ctx, peerKind)
+				if sessionKey != "" {
+					ctx = tools.WithToolSessionKey(ctx, sessionKey)
+				}
+				if g, ok := l.tools.(interface {
+					GateTool(context.Context, tools.Tool, map[string]any) *tools.Result
+				}); ok {
+					if res := g.GateTool(ctx, t, args); res != nil {
+						return res
+					}
+				}
 				tools.MarkIfReplayUnsafe(ctx, t)
 				return t.Execute(ctx, args)
 			}

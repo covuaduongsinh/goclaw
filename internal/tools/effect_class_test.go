@@ -162,3 +162,48 @@ func TestDispatchToolsAreReplayUnsafe(t *testing.T) {
 		t.Error("write_file/exec must stay replayable (design: only outward)")
 	}
 }
+
+type gatedTool struct{ onExec func() }
+
+func (gatedTool) Name() string               { return "message" }
+func (gatedTool) Description() string        { return "" }
+func (gatedTool) Parameters() map[string]any { return nil }
+func (g gatedTool) Execute(context.Context, map[string]any) *Result {
+	g.onExec()
+	return NewResult("sent")
+}
+
+type stubGate struct{ block bool }
+
+func (g stubGate) Gate(context.Context, Tool, EffectClass, map[string]any) *Result {
+	if g.block {
+		return ErrorResult("blocked by approval")
+	}
+	return nil
+}
+
+func TestRegistryApprovalGateBlocksBeforeExecuteAndBeforeReplayMark(t *testing.T) {
+	r := NewRegistry()
+	called := false
+	r.Register(&gatedTool{onExec: func() { called = true }})
+	tracker := runguard.NewTracker()
+	ctx := runguard.WithTracker(context.Background(), tracker)
+
+	r.SetApprovalGate(stubGate{block: true})
+	res := r.ExecuteWithContext(ctx, "message", map[string]any{"x": 1}, "", "", "", "", nil)
+	if !res.IsError || called {
+		t.Fatalf("a blocked call must not execute (called=%v, res=%+v)", called, res)
+	}
+	if tracker.OutwardPerformed() {
+		t.Fatal("a call blocked by approval performed nothing; the replay guard must stay clean")
+	}
+
+	r.SetApprovalGate(stubGate{block: false})
+	r.ExecuteWithContext(ctx, "message", map[string]any{"x": 1}, "", "", "", "", nil)
+	if !called || !tracker.OutwardPerformed() {
+		t.Fatal("an allowed call executes and marks the replay guard")
+	}
+	if r.Clone().approvalGate == nil {
+		t.Fatal("Clone must keep the approval gate")
+	}
+}

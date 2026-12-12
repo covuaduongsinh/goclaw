@@ -16,13 +16,14 @@ import (
 
 // Registry manages tool registration and execution.
 type Registry struct {
-	tools       map[string]Tool
-	metadata    map[string]ToolMetadata // per-tool capability metadata
-	aliases     map[string]string       // alias name → canonical tool name
-	disabled    map[string]bool         // tools disabled via admin UI (kept in registry, excluded from List)
-	mu          sync.RWMutex
-	rateLimiter *ToolRateLimiter // nil = no rate limiting
-	scrubbing   bool             // scrub credentials from output (default true)
+	tools        map[string]Tool
+	metadata     map[string]ToolMetadata // per-tool capability metadata
+	aliases      map[string]string       // alias name → canonical tool name
+	disabled     map[string]bool         // tools disabled via admin UI (kept in registry, excluded from List)
+	mu           sync.RWMutex
+	rateLimiter  *ToolRateLimiter // nil = no rate limiting
+	approvalGate ApprovalGate     // nil = no approval layer
+	scrubbing    bool             // scrub credentials from output (default true)
 
 	// Per-registry tool groups (eliminates global map race condition).
 	// MCP tools register their groups here so each Loop has isolated namespace.
@@ -225,6 +226,12 @@ func (r *Registry) ExecuteWithContext(ctx context.Context, name string, args map
 
 	// Replay guard: remember that this attempt reached outward (before executing — a failing
 	// outward call may still have partially happened), so retry paths never re-run it.
+	// Approval gate: a call the agent's approval level does not allow is replaced by a
+	// "waiting for approval" / "denied" result. Runs before the replay guard is marked because a
+	// blocked call performs nothing.
+	if res := r.GateTool(ctx, tool, args); res != nil {
+		return res
+	}
 	MarkIfReplayUnsafe(ctx, tool)
 	start := time.Now()
 	result := safeExecute(tool, ctx, args)
@@ -356,13 +363,14 @@ func (r *Registry) Clone() *Registry {
 	defer r.toolGroupsMu.RUnlock()
 
 	clone := &Registry{
-		tools:       make(map[string]Tool, len(r.tools)),
-		metadata:    make(map[string]ToolMetadata, len(r.metadata)),
-		aliases:     make(map[string]string, len(r.aliases)),
-		disabled:    make(map[string]bool, len(r.disabled)),
-		toolGroups:  make(map[string][]string, len(r.toolGroups)),
-		rateLimiter: r.rateLimiter,
-		scrubbing:   r.scrubbing,
+		tools:        make(map[string]Tool, len(r.tools)),
+		metadata:     make(map[string]ToolMetadata, len(r.metadata)),
+		aliases:      make(map[string]string, len(r.aliases)),
+		disabled:     make(map[string]bool, len(r.disabled)),
+		toolGroups:   make(map[string][]string, len(r.toolGroups)),
+		rateLimiter:  r.rateLimiter,
+		scrubbing:    r.scrubbing,
+		approvalGate: r.approvalGate,
 	}
 	maps.Copy(clone.tools, r.tools)
 	maps.Copy(clone.metadata, r.metadata)
@@ -466,4 +474,29 @@ func (r *Registry) MatchDenySpec(name string, spec []string) bool {
 		}
 	}
 	return false
+}
+
+// ApprovalGate decides whether a tool call may run now. It returns nil to proceed, or a result
+// that replaces the call (denied / waiting for a human decision).
+type ApprovalGate interface {
+	Gate(ctx context.Context, tool Tool, class EffectClass, args map[string]any) *Result
+}
+
+// SetApprovalGate installs the approval layer (nil removes it).
+func (r *Registry) SetApprovalGate(g ApprovalGate) {
+	r.mu.Lock()
+	r.approvalGate = g
+	r.mu.Unlock()
+}
+
+// GateTool runs the approval gate for t. Every path that executes a tool without going through
+// ExecuteWithContext (e.g. per-user MCP tools) must call it first.
+func (r *Registry) GateTool(ctx context.Context, t Tool, args map[string]any) *Result {
+	r.mu.RLock()
+	g := r.approvalGate
+	r.mu.RUnlock()
+	if g == nil {
+		return nil
+	}
+	return g.Gate(ctx, t, ClassifyTool(t), args)
 }

@@ -218,6 +218,7 @@ func (r *MethodRouter) handleConnect(ctx context.Context, client *Client, req *p
 					)
 				}
 				client.userID = keyData.OwnerID
+				client.userIDVerified = true
 			} else {
 				client.userID = params.UserID
 			}
@@ -270,6 +271,7 @@ func (r *MethodRouter) handleConnect(ctx context.Context, client *Client, req *p
 		}
 		client.authenticated = true
 		client.userID = user.UserID // from the database, not from params
+		client.userIDVerified = true
 
 		hint := params.TenantID
 		if hint == "" {

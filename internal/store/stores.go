@@ -45,6 +45,7 @@ type Stores struct {
 	Vault                 VaultStore
 	Episodic              EpisodicStore
 	MemoryRevisions       MemoryRevisionStore
+	Approvals             ApprovalStore
 	EvolutionMetrics      EvolutionMetricsStore
 	EvolutionSuggestions  EvolutionSuggestionStore
 	BitrixPortals         BitrixPortalStore

@@ -29,5 +29,28 @@
     "deniedDesc": "Command denied",
     "denyFailed": "Failed to deny",
     "unknownError": "Unknown error"
+  },
+  "toolApprovals": {
+    "title": "Tool approvals",
+    "description": "Actions an agent paused until an approver decides",
+    "emptyTitle": "Nothing waiting for approval",
+    "emptyDescription": "Requests from agents set to Ask or Ask-for-outward appear here and survive restarts.",
+    "tool": "Tool",
+    "class": "Type",
+    "requestedBy": "Requested by",
+    "expires": "Expires {{when}}",
+    "payload": "Details (secrets hidden)",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approvedToast": "Approved",
+    "deniedToast": "Denied",
+    "failedToast": "Could not record the decision",
+    "classes": {
+      "read": "Read",
+      "write_local": "Local change",
+      "dispatch": "Delegation",
+      "outward": "Outward action",
+      "exec": "Command"
+    }
   }
 }

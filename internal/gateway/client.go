@@ -22,7 +22,10 @@ type Client struct {
 	authenticated bool
 	role          permissions.Role
 	userID        string // external user ID (TEXT, free-form), set during connect
-	send          chan []byte
+	// userIDVerified is true only when userID came from the database (session login) or an API key's
+	// owner, never from a client-supplied connect param. Approver matching requires it.
+	userIDVerified bool
+	send           chan []byte
 
 	connectedAt time.Time // when the client connected
 	remoteAddr  string    // peer IP (extracted from proxy headers or RemoteAddr)
@@ -219,6 +222,9 @@ func (c *Client) Role() permissions.Role { return c.role }
 
 // UserID returns the external user ID set during connect.
 func (c *Client) UserID() string { return c.userID }
+
+// UserIDVerified reports whether UserID is server-verified (not client-supplied).
+func (c *Client) UserIDVerified() bool { return c.userIDVerified }
 
 // ConnectedAt returns when the client connected.
 func (c *Client) ConnectedAt() time.Time { return c.connectedAt }
