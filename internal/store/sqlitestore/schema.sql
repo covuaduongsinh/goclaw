@@ -2455,3 +2455,30 @@ CREATE TABLE IF NOT EXISTS memory_revisions (
 );
 CREATE INDEX IF NOT EXISTS idx_memrev_tenant_agent_path ON memory_revisions(tenant_id, agent_id, path, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_memrev_tenant_created ON memory_revisions(tenant_id, created_at);
+
+-- Table: approval_requests (persistent tool approvals; GĐ4b)
+CREATE TABLE IF NOT EXISTS approval_requests (
+    id               TEXT NOT NULL PRIMARY KEY,
+    tenant_id        TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    agent_id         TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    session_key      TEXT NOT NULL DEFAULT '',
+    run_id           VARCHAR(100) NOT NULL DEFAULT '',
+    channel          VARCHAR(100) NOT NULL DEFAULT '',
+    chat_id          TEXT NOT NULL DEFAULT '',
+    peer_kind        VARCHAR(20) NOT NULL DEFAULT '',
+    tool_name        VARCHAR(200) NOT NULL,
+    effect_class     VARCHAR(20) NOT NULL,
+    args_hash        VARCHAR(64) NOT NULL,
+    payload_redacted TEXT NOT NULL DEFAULT '{}',
+    requested_by     VARCHAR(255) NOT NULL DEFAULT '',
+    level            VARCHAR(10) NOT NULL DEFAULT 'full',
+    unattended       INTEGER NOT NULL DEFAULT 0,
+    status           VARCHAR(20) NOT NULL DEFAULT 'pending',
+    decided_by       VARCHAR(255) NOT NULL DEFAULT '',
+    decided_at       TEXT,
+    consumed_at      TEXT,
+    expires_at       TEXT NOT NULL,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_approval_tenant_status ON approval_requests(tenant_id, status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_approval_grant_lookup ON approval_requests(tenant_id, agent_id, session_key, tool_name, args_hash);

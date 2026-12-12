@@ -29,5 +29,28 @@
     "deniedDesc": "Lệnh bị từ chối",
     "denyFailed": "Không thể từ chối",
     "unknownError": "Lỗi không xác định"
+  },
+  "toolApprovals": {
+    "title": "Duyệt thao tác công cụ",
+    "description": "Các thao tác agent đã tạm dừng chờ người duyệt quyết định",
+    "emptyTitle": "Không có gì đang chờ duyệt",
+    "emptyDescription": "Yêu cầu từ các agent đặt mức Hỏi hoặc Hỏi khi ra ngoài sẽ hiện ở đây và vẫn còn sau khi khởi động lại.",
+    "tool": "Công cụ",
+    "class": "Loại",
+    "requestedBy": "Người yêu cầu",
+    "expires": "Hết hạn {{when}}",
+    "payload": "Chi tiết (đã ẩn bí mật)",
+    "approve": "Duyệt",
+    "deny": "Từ chối",
+    "approvedToast": "Đã duyệt",
+    "deniedToast": "Đã từ chối",
+    "failedToast": "Không ghi nhận được quyết định",
+    "classes": {
+      "read": "Đọc",
+      "write_local": "Thay đổi cục bộ",
+      "dispatch": "Giao việc",
+      "outward": "Thao tác ra ngoài",
+      "exec": "Chạy lệnh"
+    }
   }
 }

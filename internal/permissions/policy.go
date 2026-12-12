@@ -499,6 +499,12 @@ func isReadMethod(method string) bool {
 		// Approvals read-only listing
 		protocol.MethodApprovalsList,
 
+		// Persistent tool approvals: any authenticated user may call; the handler decides who may
+		// see/decide (tenant admin or the agent's configured approvers), so viewer-level approvers work.
+		protocol.MethodToolApprovalList,
+		protocol.MethodToolApprovalApprove,
+		protocol.MethodToolApprovalDeny,
+
 		// TTS read-only (status/providers listing)
 		protocol.MethodTTSStatus,
 		protocol.MethodTTSProviders,

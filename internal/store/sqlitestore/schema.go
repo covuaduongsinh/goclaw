@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 62
+const SchemaVersion = 63
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -128,6 +128,32 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);`,
+	// Version 62 → 63: persistent tool approval requests (GĐ4b).
+	62: `CREATE TABLE IF NOT EXISTS approval_requests (
+    id               TEXT NOT NULL PRIMARY KEY,
+    tenant_id        TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    agent_id         TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    session_key      TEXT NOT NULL DEFAULT '',
+    run_id           VARCHAR(100) NOT NULL DEFAULT '',
+    channel          VARCHAR(100) NOT NULL DEFAULT '',
+    chat_id          TEXT NOT NULL DEFAULT '',
+    peer_kind        VARCHAR(20) NOT NULL DEFAULT '',
+    tool_name        VARCHAR(200) NOT NULL,
+    effect_class     VARCHAR(20) NOT NULL,
+    args_hash        VARCHAR(64) NOT NULL,
+    payload_redacted TEXT NOT NULL DEFAULT '{}',
+    requested_by     VARCHAR(255) NOT NULL DEFAULT '',
+    level            VARCHAR(10) NOT NULL DEFAULT 'full',
+    unattended       INTEGER NOT NULL DEFAULT 0,
+    status           VARCHAR(20) NOT NULL DEFAULT 'pending',
+    decided_by       VARCHAR(255) NOT NULL DEFAULT '',
+    decided_at       TEXT,
+    consumed_at      TEXT,
+    expires_at       TEXT NOT NULL,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_approval_tenant_status ON approval_requests(tenant_id, status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_approval_grant_lookup ON approval_requests(tenant_id, agent_id, session_key, tool_name, args_hash);`,
 	// Version 61 → 62: append-only journal of memory document changes (undo + audit).
 	61: `CREATE TABLE IF NOT EXISTS memory_revisions (
     id             TEXT NOT NULL PRIMARY KEY,

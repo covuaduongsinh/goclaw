@@ -117,6 +117,9 @@ export const Methods = {
   APPROVALS_LIST: "exec.approval.list",
   APPROVALS_APPROVE: "exec.approval.approve",
   APPROVALS_DENY: "exec.approval.deny",
+  TOOL_APPROVAL_LIST: "tool.approval.list",
+  TOOL_APPROVAL_APPROVE: "tool.approval.approve",
+  TOOL_APPROVAL_DENY: "tool.approval.deny",
 
   USAGE_GET: "usage.get",
   USAGE_SUMMARY: "usage.summary",
@@ -224,6 +227,8 @@ export const Events = {
   CRON: "cron",
   EXEC_APPROVAL_REQUESTED: "exec.approval.requested",
   EXEC_APPROVAL_RESOLVED: "exec.approval.resolved",
+  TOOL_APPROVAL_REQUESTED: "tool.approval.requested",
+  TOOL_APPROVAL_RESOLVED: "tool.approval.resolved",
   PRESENCE: "presence",
   TICK: "tick",
   SHUTDOWN: "shutdown",

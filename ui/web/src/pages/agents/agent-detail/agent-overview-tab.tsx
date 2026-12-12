@@ -9,6 +9,7 @@ import { ModelBudgetSection } from "./overview-sections/model-budget-section";
 import { SkillsSection } from "./overview-sections/skills-section";
 import { EvolutionSection } from "./overview-sections/evolution-section";
 import { PromptSettingsSection } from "./overview-sections/prompt-settings-section";
+import { ApprovalSettingsSection } from "./overview-sections/approval-settings-section";
 import { PinnedSkillsSection } from "./overview-sections/pinned-skills-section";
 import { OrchestrationSection } from "./overview-sections/orchestration-section";
 import { CapabilitiesSection } from "./overview-sections/capabilities-section";
@@ -114,6 +115,8 @@ export function AgentOverviewTab({ agent, onUpdate, heartbeat, onManageCodexPool
   return (
     <div className="space-y-4">
       <PromptSettingsSection agent={agent} onUpdate={onUpdate} />
+
+      <ApprovalSettingsSection agent={agent} onUpdate={onUpdate} />
 
       <PersonalitySection
         agentKey={agent.agent_key}

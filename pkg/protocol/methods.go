@@ -81,6 +81,11 @@ const (
 	MethodApprovalsApprove = "exec.approval.approve"
 	MethodApprovalsDeny    = "exec.approval.deny"
 
+	// Persistent tool approvals (the exec.approval.* methods above stay for the in-memory exec prompt).
+	MethodToolApprovalList    = "tool.approval.list"
+	MethodToolApprovalApprove = "tool.approval.approve"
+	MethodToolApprovalDeny    = "tool.approval.deny"
+
 	MethodMemoryRevisionsList = "memory.revisions.list"
 	MethodMemoryRevisionsUndo = "memory.revisions.undo"
 

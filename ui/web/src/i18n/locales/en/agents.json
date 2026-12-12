@@ -287,6 +287,17 @@
       "usageRate": "Usage Rate",
       "tooltipCalls": "{{count}} calls, {{ms}}ms avg",
       "tooltipQueries": "{{count}} queries, score {{score}}"
+    },
+    "approval": {
+      "title": "Approvals",
+      "description": "Which actions this agent may take without asking a person first.",
+      "level": "Approval level",
+      "levelFull": "Full — never ask (default)",
+      "levelEdits": "Ask only for outward actions and commands",
+      "levelAsk": "Ask for every change, outward action and command",
+      "levelHint": "Delegated and sub-agent runs never get a looser level than the run that started them.",
+      "approvers": "Approvers (user IDs, comma separated)",
+      "approversHint": "Tenant admins can always decide. List extra people who may approve this agent's requests, e.g. the head of the department."
     }
   },
   "general": {

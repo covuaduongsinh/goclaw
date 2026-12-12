@@ -272,6 +272,17 @@
       "memoryHint": "Bộ nhớ episodic + tự động chèn L0",
       "retrievalTitle": "Truy Xuất",
       "retrievalHint": "Tải tri thức tiến dần L0/L1/L2"
+    },
+    "approval": {
+      "title": "Duyệt thao tác",
+      "description": "Những thao tác agent này được tự làm mà không cần hỏi người trước.",
+      "level": "Mức duyệt",
+      "levelFull": "Toàn quyền — không hỏi (mặc định)",
+      "levelEdits": "Chỉ hỏi khi thao tác ra ngoài và chạy lệnh",
+      "levelAsk": "Hỏi mọi thay đổi, thao tác ra ngoài và lệnh",
+      "levelHint": "Lượt giao việc và agent con không bao giờ được thoáng hơn lượt đã khởi động chúng.",
+      "approvers": "Người duyệt (user ID, cách nhau bằng dấu phẩy)",
+      "approversHint": "Admin tenant luôn có quyền quyết định. Thêm người được duyệt yêu cầu của agent này, ví dụ trưởng phòng."
     }
   },
   "general": {

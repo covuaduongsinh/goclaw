@@ -394,5 +394,12 @@ func init() {
 		MsgMemoryRevisionNoop:      "bản ghi này không có gì để khôi phục",
 		MsgMemoryRevisionConflict: "tệp đã thay đổi sau bản ghi này; hãy hoàn tác các thay đổi mới hơn trước",
 		MsgMemoryRevisionNotUndoable: "không thể hoàn tác bản ghi lưu trữ",
+		MsgApprovalNotFound: "không tìm thấy yêu cầu duyệt",
+		MsgApprovalNotApprover: "bạn không phải người duyệt của yêu cầu này",
+		MsgApprovalNotPending: "yêu cầu này đã được quyết định hoặc đã hết hạn",
+		MsgApprovalWaitingChat: "⏳ %s đang chờ người duyệt phê duyệt.",
+		MsgApprovalGrantedChat: "✅ %s đã được duyệt; đang tiếp tục.",
+		MsgApprovalDeniedChat: "⛔ %s đã bị người duyệt từ chối.",
+		MsgApprovalExpiredChat: "⌛ Yêu cầu duyệt %s đã hết hạn và không được thực hiện.",
 	})
 }

@@ -569,6 +569,10 @@ func runGateway() {
 	server.SetPairingService(pgStores.Pairing)
 	server.SetMessageBus(msgBus)
 	server.SetExecApprovalManager(execApprovalMgr)
+	approvals := setupApprovals(pgStores, toolsReg, msgBus)
+	if approvals != nil {
+		methods.NewToolApprovalMethods(approvals.svc, msgBus).Register(server.Router())
+	}
 	server.SetOAuthHandler(httpapi.NewOAuthHandler(pgStores.Providers, pgStores.ConfigSecrets, providerRegistry, msgBus))
 
 	// contextFileInterceptor is created inside wireExtras.
@@ -1064,6 +1068,8 @@ func runGateway() {
 		makeSchedulerRunFunc(agentRouter, cfg),
 	)
 	defer sched.Stop()
+
+	approvals.start(ctx, sched)
 
 	// Start cron + heartbeat ticker, wire wake functions and adaptive throttle.
 	heartbeatTicker := startCronAndHeartbeat(pgStores, server, sched, msgBus, providerRegistry, channelMgr, cfg, heartbeatTool, heartbeatMethods)

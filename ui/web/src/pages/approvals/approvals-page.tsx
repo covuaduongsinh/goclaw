@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { TableSkeleton } from "@/components/shared/loading-skeleton";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatRelativeTime } from "@/lib/format";
+import { ToolApprovalsSection } from "./tool-approvals-section";
 import { useApprovals, type PendingApproval } from "./hooks/use-approvals";
 import { useMinLoading } from "@/hooks/use-min-loading";
 import { useDeferredLoading } from "@/hooks/use-deferred-loading";
@@ -94,6 +95,8 @@ export function ApprovalsPage() {
           </div>
         )}
       </div>
+
+      <ToolApprovalsSection />
 
       <ConfirmDialog
         open={!!approveTarget}

@@ -394,5 +394,12 @@ func init() {
 		MsgMemoryRevisionNoop:      "此修订没有可恢复的内容",
 		MsgMemoryRevisionConflict: "该文件在此修订之后已发生更改；请先撤销较新的更改",
 		MsgMemoryRevisionNotUndoable: "归档条目无法撤销",
+		MsgApprovalNotFound: "未找到审批请求",
+		MsgApprovalNotApprover: "你不是此请求的审批人",
+		MsgApprovalNotPending: "此请求已被处理或已过期",
+		MsgApprovalWaitingChat: "⏳ %s 正在等待审批人批准。",
+		MsgApprovalGrantedChat: "✅ %s 已获批准，正在继续。",
+		MsgApprovalDeniedChat: "⛔ %s 已被审批人拒绝。",
+		MsgApprovalExpiredChat: "⌛ %s 的审批请求已过期，未执行。",
 	})
 }

@@ -286,6 +286,17 @@
       "usageRate": "사용률",
       "tooltipCalls": "{{count}}회 호출, 평균 {{ms}}ms",
       "tooltipQueries": "{{count}}회 쿼리, 점수 {{score}}"
+    },
+    "approval": {
+      "title": "승인",
+      "description": "사람에게 먼저 묻지 않고 이 에이전트가 할 수 있는 작업입니다.",
+      "level": "승인 수준",
+      "levelFull": "전체 허용 — 묻지 않음 (기본값)",
+      "levelEdits": "외부 작업과 명령만 묻기",
+      "levelAsk": "모든 변경, 외부 작업, 명령을 묻기",
+      "levelHint": "위임된 실행과 하위 에이전트는 시작한 실행보다 느슨한 수준을 받지 않습니다.",
+      "approvers": "승인자 (사용자 ID, 쉼표로 구분)",
+      "approversHint": "테넌트 관리자는 항상 결정할 수 있습니다. 이 에이전트의 요청을 승인할 사람을 추가하세요. 예: 부서장."
     }
   },
   "general": {

@@ -393,5 +393,12 @@ func init() {
 		MsgMemoryRevisionNoop:      "в этой записи нечего восстанавливать",
 		MsgMemoryRevisionConflict: "файл изменился после этой записи; сначала отмените более новые изменения",
 		MsgMemoryRevisionNotUndoable: "записи архива нельзя отменить",
+		MsgApprovalNotFound: "запрос на подтверждение не найден",
+		MsgApprovalNotApprover: "вы не являетесь подтверждающим по этому запросу",
+		MsgApprovalNotPending: "запрос уже обработан или истёк",
+		MsgApprovalWaitingChat: "⏳ %s ожидает подтверждения.",
+		MsgApprovalGrantedChat: "✅ %s подтверждено, продолжаю.",
+		MsgApprovalDeniedChat: "⛔ %s отклонено подтверждающим.",
+		MsgApprovalExpiredChat: "⌛ Запрос на подтверждение %s истёк, действие не выполнено.",
 	})
 }

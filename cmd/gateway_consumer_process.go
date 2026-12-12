@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 )
@@ -28,6 +29,10 @@ func makeSchedulerRunFunc(agents *agent.Router, cfg *config.Config) scheduler.Ru
 					agentID = parts[2]
 				}
 			}
+		}
+
+		if pinned := approval.ResumeAgentFromContext(ctx); pinned != "" {
+			agentID = pinned // approval resume: never infer the agent from the session key
 		}
 
 		loop, err := agents.Get(ctx, agentID)

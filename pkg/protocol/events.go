@@ -9,6 +9,8 @@ const (
 	EventHeartbeat         = "heartbeat"
 	EventExecApprovalReq   = "exec.approval.requested"
 	EventExecApprovalRes   = "exec.approval.resolved"
+	EventToolApprovalReq   = "tool.approval.requested"
+	EventToolApprovalRes   = "tool.approval.resolved"
 	EventPresence          = "presence"
 	EventTick              = "tick"
 	EventShutdown          = "shutdown"

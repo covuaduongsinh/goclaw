@@ -24,6 +24,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
+	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/crypto"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
 	"github.com/nextlevelbuilder/goclaw/internal/security"
@@ -878,7 +879,7 @@ func (w *WebhookWorker) invokeAgent(
 	// Honor ctx so heartbeatLoop can cancel the run on lease loss. execute already detached
 	// ctx from worker-shutdown cancellation (tctx = WithoutCancel), so dropping WithoutCancel
 	// here does NOT let shutdown kill the run — only cancelRun() from the heartbeat does.
-	agentCtx, cancel := context.WithTimeout(ctx, w.cfg.AsyncAgentTimeout)
+	agentCtx, cancel := context.WithTimeout(approval.WithUnattended(ctx), w.cfg.AsyncAgentTimeout)
 	defer cancel()
 
 	result, runErr := ag.Run(agentCtx, rr)

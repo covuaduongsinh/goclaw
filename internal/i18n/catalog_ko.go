@@ -208,5 +208,12 @@ func init() {
 		MsgMemoryRevisionNoop:      "이 이력에는 복원할 내용이 없습니다",
 		MsgMemoryRevisionConflict: "이 이력 이후 파일이 변경되었습니다. 더 최근 변경부터 되돌리세요",
 		MsgMemoryRevisionNotUndoable: "보관 항목은 되돌릴 수 없습니다",
+		MsgApprovalNotFound: "승인 요청을 찾을 수 없습니다",
+		MsgApprovalNotApprover: "이 요청의 승인자가 아닙니다",
+		MsgApprovalNotPending: "이미 처리되었거나 만료된 요청입니다",
+		MsgApprovalWaitingChat: "⏳ %s 이(가) 승인자의 승인을 기다리고 있습니다.",
+		MsgApprovalGrantedChat: "✅ %s 이(가) 승인되어 계속 진행합니다.",
+		MsgApprovalDeniedChat: "⛔ %s 이(가) 승인자에 의해 거부되었습니다.",
+		MsgApprovalExpiredChat: "⌛ %s 의 승인 요청이 만료되어 실행되지 않았습니다.",
 	})
 }
