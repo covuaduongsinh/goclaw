@@ -12,6 +12,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
 	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/channels"
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
@@ -22,10 +23,11 @@ import (
 // approvalWiring owns the late-bound scheduler the approval service resumes runs on (the
 // scheduler is created after the tool registry that needs the gate).
 type approvalWiring struct {
-	svc    *approval.Service
-	stores *store.Stores
-	bus    *bus.MessageBus
-	sched  atomic.Pointer[scheduler.Scheduler]
+	svc     *approval.Service
+	stores  *store.Stores
+	bus     *bus.MessageBus
+	sched   atomic.Pointer[scheduler.Scheduler]
+	chanMgr atomic.Pointer[channels.Manager]
 }
 
 // setupApprovals builds the persistent approval service and installs it as the tool registry's
@@ -38,7 +40,7 @@ func setupApprovals(stores *store.Stores, toolsReg *tools.Registry, msgBus *bus.
 	w.svc = approval.NewService(approval.Deps{
 		Store:     stores.Approvals,
 		Approvers: agentApprovers(stores.Agents),
-		Notify:    func(ctx context.Context, e approval.Event) { notifyApproval(ctx, msgBus, e) },
+		Notify:    func(ctx context.Context, e approval.Event) { notifyApproval(ctx, msgBus, w.chanMgr.Load(), stores, e) },
 		Resume:    w.resume,
 	})
 	toolsReg.SetApprovalGate(w.svc)
@@ -59,14 +61,50 @@ func agentApprovers(agents store.AgentStore) func(context.Context, uuid.UUID) []
 	}
 }
 
-// start binds the scheduler and starts the expiry sweep.
-func (w *approvalWiring) start(ctx context.Context, sched *scheduler.Scheduler) {
+// start binds the scheduler and channel manager, and starts the expiry sweep.
+func (w *approvalWiring) start(ctx context.Context, sched *scheduler.Scheduler, chanMgr *channels.Manager) {
 	if w == nil {
 		return
 	}
 	w.sched.Store(sched)
+	if chanMgr != nil {
+		w.chanMgr.Store(chanMgr)
+		chanMgr.SetApprovalDecider(w.decideFromChannel)
+	}
 	go w.svc.RunExpiry(ctx, time.Minute)
 	go retentionSweep(ctx, w.stores)
+}
+
+func (w *approvalWiring) decideFromChannel(ctx context.Context, channelType, senderID, reqIDStr string, approve bool) (string, error) {
+	reqID, err := uuid.Parse(reqIDStr)
+	if err != nil {
+		return "", fmt.Errorf("invalid approval request ID")
+	}
+	actorID := senderID
+	linked := false
+	if w.stores != nil && w.stores.Contacts != nil {
+		if resolved, err := w.stores.Contacts.ResolveTenantUserID(ctx, channelType, senderID); err == nil && resolved != "" {
+			actorID = resolved
+			linked = true
+		}
+	}
+	var isAdmin bool
+	if linked && w.stores != nil && w.stores.Tenants != nil {
+		tenantID := store.TenantIDFromContext(ctx)
+		if tenantID == uuid.Nil {
+			tenantID = store.MasterTenantID
+		}
+		if role, err := w.stores.Tenants.GetUserRole(ctx, tenantID, actorID); err == nil {
+			isAdmin = role == store.TenantRoleAdmin || role == store.TenantRoleOwner
+		}
+	}
+	if _, err := w.svc.Decide(ctx, reqID, approve, approval.Actor{ID: actorID, TenantAdmin: isAdmin}); err != nil {
+		return "", err
+	}
+	if approve {
+		return "✅ Approved", nil
+	}
+	return "⛔ Denied", nil
 }
 
 // resume continues a run whose request was approved while nobody was waiting synchronously: it
@@ -79,6 +117,9 @@ func (w *approvalWiring) resume(ctx context.Context, r *store.ApprovalRequest) e
 	}
 	prompt := fmt.Sprintf("[Approval granted] Request %s for tool %q was approved by an authorized approver. "+
 		"Repeat that exact tool call now with the same arguments, then continue the original task.", r.ID, r.ToolName)
+	if r.PayloadRedacted != "" && r.PayloadRedacted != "{}" {
+		prompt += fmt.Sprintf("\nApproved arguments (credentials redacted): %s", r.PayloadRedacted)
+	}
 	// Fresh context: never inherit the approver's role/tenant slug from the deciding request (it
 	// would run the requester's turn with the approver's privileges). Level and unattended are
 	// restored from the request so the resumed run is exactly as strict as the original.
@@ -99,7 +140,7 @@ func (w *approvalWiring) resume(ctx context.Context, r *store.ApprovalRequest) e
 			slog.Warn("approval.resume_run_failed", "request", r.ID, "error", err)
 			return
 		}
-		if o.Result != nil && r.Channel != "" && r.ChatID != "" && o.Result.Content != "" {
+		if o.Result != nil && r.Channel != "" && !channels.IsInternalChannel(r.Channel) && r.ChatID != "" && o.Result.Content != "" {
 			w.publishChat(r, o.Result.Content)
 		}
 	}()
@@ -113,9 +154,10 @@ func (w *approvalWiring) publishChat(r *store.ApprovalRequest, text string) {
 	}
 }
 
-// notifyApproval broadcasts the WS event for the web UI and tells the requester's chat about the
-// outcome of requests that were decided or expired while the run was not waiting.
-func notifyApproval(ctx context.Context, msgBus *bus.MessageBus, e approval.Event) {
+// notifyApproval broadcasts the WS event for the web UI, sends interactive approval cards
+// (or Web UI links on unsupported channels) to the origin chat and approver DMs, and reports
+// decisions/expirations back to the requester's chat.
+func notifyApproval(ctx context.Context, msgBus *bus.MessageBus, chanMgr *channels.Manager, stores *store.Stores, e approval.Event) {
 	if msgBus == nil {
 		return
 	}
@@ -129,14 +171,44 @@ func notifyApproval(ctx context.Context, msgBus *bus.MessageBus, e approval.Even
 		"expiresAt": e.Request.ExpiresAt,
 	}})
 	r := e.Request
-	if r.Channel == "" || r.ChatID == "" {
+	locale := store.LocaleFromContext(ctx)
+
+	if e.Kind == "requested" {
+		card := channels.ApprovalCard{
+			RequestID:       r.ID.String(),
+			AgentID:         r.AgentID.String(),
+			ToolName:        r.ToolName,
+			EffectClass:     r.EffectClass,
+			PayloadRedacted: r.PayloadRedacted,
+			RequestedBy:     r.RequestedBy,
+			ExpiresAt:       r.ExpiresAt,
+		}
+		sent := map[string]bool{}
+		sendPrompt := func(chName, chatID string) {
+			if chName == "" || channels.IsInternalChannel(chName) || chatID == "" {
+				return
+			}
+			key := chName + "|" + chatID
+			if sent[key] {
+				return
+			}
+			sent[key] = true
+			if chanMgr != nil && chanMgr.SendApprovalCard(ctx, chName, chatID, card) {
+				return
+			}
+			text := i18n.T(locale, i18n.MsgApprovalLinkChat, r.ToolName, r.ID.String(), "/approvals")
+			msgBus.PublishOutbound(bus.OutboundMessage{Channel: chName, ChatID: chatID, Content: text, TenantID: r.TenantID})
+		}
+		sendPrompt(r.Channel, r.ChatID)
+		notifyApproverDMs(ctx, stores, r, sendPrompt)
 		return
 	}
-	locale := store.LocaleFromContext(ctx)
+
+	if r.Channel == "" || channels.IsInternalChannel(r.Channel) || r.ChatID == "" {
+		return
+	}
 	var text string
 	switch {
-	case e.Kind == "requested":
-		text = i18n.T(locale, i18n.MsgApprovalWaitingChat, r.ToolName)
 	case e.Kind == "expired":
 		text = i18n.T(locale, i18n.MsgApprovalExpiredChat, r.ToolName)
 	case r.Status == store.ApprovalStatusDenied:
@@ -146,6 +218,69 @@ func notifyApproval(ctx context.Context, msgBus *bus.MessageBus, e approval.Even
 	}
 	if text != "" {
 		msgBus.PublishOutbound(bus.OutboundMessage{Channel: r.Channel, ChatID: r.ChatID, Content: text, TenantID: r.TenantID})
+	}
+}
+
+func notifyApproverDMs(ctx context.Context, stores *store.Stores, r store.ApprovalRequest, send func(chName, chatID string)) {
+	if stores == nil || stores.Contacts == nil {
+		return
+	}
+	tenantCtx := store.WithTenantID(ctx, r.TenantID)
+	seenUsers := map[string]bool{}
+	var userIDs []string
+	addUser := func(uid string) {
+		if uid != "" && !seenUsers[uid] {
+			seenUsers[uid] = true
+			userIDs = append(userIDs, uid)
+		}
+	}
+	for _, uid := range agentApprovers(stores.Agents)(tenantCtx, r.AgentID) {
+		addUser(uid)
+	}
+	var mergedIDs []uuid.UUID
+	if stores.Tenants != nil {
+		if users, err := stores.Tenants.ListUsers(tenantCtx, r.TenantID); err == nil {
+			for _, u := range users {
+				if u.Role == store.TenantRoleAdmin || u.Role == store.TenantRoleOwner {
+					addUser(u.UserID)
+				}
+				if seenUsers[u.UserID] && u.ID != uuid.Nil {
+					mergedIDs = append(mergedIDs, u.ID)
+				}
+			}
+		}
+	}
+	for _, mid := range mergedIDs {
+		contacts, err := stores.Contacts.GetContactsByMergedID(tenantCtx, mid)
+		if err != nil {
+			continue
+		}
+		for _, c := range contacts {
+			chName := c.ChannelType
+			if c.ChannelInstance != nil && *c.ChannelInstance != "" {
+				chName = *c.ChannelInstance
+			}
+			send(chName, c.SenderID)
+		}
+	}
+	for _, uid := range userIDs {
+		contacts, err := stores.Contacts.ListContacts(tenantCtx, store.ContactListOpts{
+			PeerKind: "direct",
+			Search:   uid,
+			Limit:    10,
+		})
+		if err != nil {
+			continue
+		}
+		for _, c := range contacts {
+			if c.UserID != nil && *c.UserID == uid {
+				chName := c.ChannelType
+				if c.ChannelInstance != nil && *c.ChannelInstance != "" {
+					chName = *c.ChannelInstance
+				}
+				send(chName, c.SenderID)
+			}
+		}
 	}
 }
 

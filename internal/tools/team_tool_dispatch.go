@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/internal/tracing"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
@@ -35,6 +37,21 @@ func (m *TeamToolManager) RestoreTraceContext(ctx context.Context, task *store.T
 // maxTaskDispatches is the max number of times a single task can be dispatched
 // before it auto-fails. Prevents infinite loops when agents can't complete a task.
 const maxTaskDispatches = 3
+
+func taskDispatchCount(task *store.TeamTaskData) int {
+	if task == nil || task.Metadata == nil {
+		return 0
+	}
+	switch dc := task.Metadata["dispatch_count"].(type) {
+	case float64:
+		return int(dc)
+	case int:
+		return dc
+	case int64:
+		return int(dc)
+	}
+	return 0
+}
 
 // dispatchTaskToAgent publishes a teammate-style inbound message so the
 // gateway consumer picks it up and runs the assigned agent, then auto-completes
@@ -64,10 +81,7 @@ func (m *TeamToolManager) dispatchTaskToAgent(ctx context.Context, task *store.T
 	}
 
 	// Circuit breaker: auto-fail tasks that have been dispatched too many times.
-	dispatchCount := 0
-	if dc, ok := task.Metadata["dispatch_count"].(float64); ok {
-		dispatchCount = int(dc)
-	}
+	dispatchCount := taskDispatchCount(task)
 	if dispatchCount >= maxTaskDispatches {
 		slog.Warn("team_tasks.dispatch: max dispatch count reached, auto-failing task",
 			"task_id", task.ID, "dispatch_count", dispatchCount)
@@ -77,6 +91,24 @@ func (m *TeamToolManager) dispatchTaskToAgent(ctx context.Context, task *store.T
 			"result": failReason,
 		})
 		return
+	}
+
+	// Durable replay guard: if the previous attempt of this task already reached
+	// an outward tool, never re-dispatch it automatically or on retry.
+	if dispatchCount > 0 && m.runEffects != nil {
+		logicalID := fmt.Sprintf("task:%s:%d", task.ID, dispatchCount)
+		prior, err := runguard.PriorOutward(ctx, m.runEffects, logicalID)
+		if err != nil {
+			slog.Warn("team_tasks.dispatch.ledger_read_failed", "task_id", task.ID, "logical_id", logicalID, "error", err)
+		} else if len(prior) > 0 {
+			slog.Warn("security.run_not_replayed",
+				"source", "team_task", "task_id", task.ID, "dispatch_count", dispatchCount, "outward_tools", prior)
+			_ = m.teamStore.UpdateTask(ctx, task.ID, map[string]any{
+				"status": store.TeamTaskStatusFailed,
+				"result": fmt.Sprintf("%v (task already performed outward tools: %s)", runguard.ErrInterrupted, strings.Join(prior, ",")),
+			})
+			return
+		}
 	}
 
 	// Increment dispatch count in metadata.
@@ -173,6 +205,7 @@ func (m *TeamToolManager) dispatchTaskToAgent(ctx context.Context, task *store.T
 		MetaToAgent:         ag.AgentKey,
 		MetaToAgentDisplay:  ag.DisplayName,
 		MetaTeamTaskID:      task.ID.String(),
+		MetaDispatchCount:   strconv.Itoa(dispatchCount + 1),
 		MetaTeamID:          teamID.String(),
 	}
 	if originSenderID != "" {

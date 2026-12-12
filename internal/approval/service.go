@@ -20,9 +20,10 @@ import (
 
 // Config tunes the service. Zero values take the defaults.
 type Config struct {
-	ExpireAfter time.Duration // how long an unattended request waits for a decision (default 24h)
-	SyncWait    time.Duration // how long an attended run blocks for a decision (default 2m)
-	GrantTTL    time.Duration // how long an approval stays usable to repeat the call (default 1h)
+	ExpireAfter  time.Duration // how long an unattended request waits for a decision (default 24h)
+	SyncWait     time.Duration // how long an attended run blocks for a decision (default 2m)
+	GrantTTL     time.Duration // how long an approval stays usable to repeat the call (default 1h)
+	PollInterval time.Duration // DB poll interval in waitOn for multi-replica / CLI decisions (default 1s)
 }
 
 func (c Config) withDefaults() Config {
@@ -34,6 +35,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.GrantTTL <= 0 {
 		c.GrantTTL = time.Hour
+	}
+	if c.PollInterval <= 0 {
+		c.PollInterval = time.Second
 	}
 	return c
 }
@@ -149,7 +153,7 @@ func (s *Service) Gate(ctx context.Context, tool tools.Tool, class tools.EffectC
 	}
 
 	if attended {
-		status := s.waitOn(ctx, ch)
+		status := s.waitOn(ctx, req.ID, ch)
 		if status == "" { // timeout/cancel: a decision may still have landed in the gap
 			if cur, err := s.d.Store.Get(ctx, req.ID); err == nil {
 				status = cur.Status
@@ -202,18 +206,27 @@ func (s *Service) unregister(id uuid.UUID, ch chan string) {
 	}
 }
 
-// waitOn blocks until the request is decided, the sync window ends, or ctx is cancelled. It
-// returns the decided status, or "" on timeout/cancel.
-func (s *Service) waitOn(ctx context.Context, ch chan string) string {
+// waitOn blocks until the request is decided (in-process or via DB poll from another replica/CLI),
+// the sync window ends, or ctx is cancelled. It returns the decided status, or "" on timeout/cancel.
+func (s *Service) waitOn(ctx context.Context, id uuid.UUID, ch chan string) string {
 	t := time.NewTimer(s.cfg.SyncWait)
 	defer t.Stop()
-	select {
-	case st := <-ch:
-		return st
-	case <-t.C:
-	case <-ctx.Done():
+	poll := time.NewTicker(s.cfg.PollInterval)
+	defer poll.Stop()
+	for {
+		select {
+		case st := <-ch:
+			return st
+		case <-poll.C:
+			if cur, err := s.d.Store.Get(ctx, id); err == nil && cur != nil && cur.Status != store.ApprovalStatusPending {
+				return cur.Status
+			}
+		case <-t.C:
+			return ""
+		case <-ctx.Done():
+			return ""
+		}
 	}
-	return ""
 }
 
 // Decide records an approver's decision. approve=false denies.

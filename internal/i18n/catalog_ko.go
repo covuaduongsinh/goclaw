@@ -215,5 +215,6 @@ func init() {
 		MsgApprovalGrantedChat: "✅ %s 이(가) 승인되어 계속 진행합니다.",
 		MsgApprovalDeniedChat: "⛔ %s 이(가) 승인자에 의해 거부되었습니다.",
 		MsgApprovalExpiredChat: "⌛ %s 의 승인 요청이 만료되어 실행되지 않았습니다.",
+		MsgApprovalLinkChat:    "⏳ %s (%s) 승인이 필요합니다. Web UI에서 확인하세요: %s",
 	})
 }

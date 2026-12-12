@@ -401,5 +401,6 @@ func init() {
 		MsgApprovalGrantedChat: "✅ %s 已获批准，正在继续。",
 		MsgApprovalDeniedChat: "⛔ %s 已被审批人拒绝。",
 		MsgApprovalExpiredChat: "⌛ %s 的审批请求已过期，未执行。",
+		MsgApprovalLinkChat:    "⏳ %s (%s) 需要审批。请在 Web UI 中处理：%s",
 	})
 }

@@ -180,6 +180,28 @@ type ReasoningDeliveryChannel interface {
 	ReasoningDeliveryConfig() (mode string, legacyReasoningStream *bool)
 }
 
+// ApprovalCard is the redacted payload rendered on interactive channel approval cards.
+type ApprovalCard struct {
+	RequestID       string
+	AgentID         string
+	ToolName        string
+	EffectClass     string
+	PayloadRedacted string
+	RequestedBy     string
+	ExpiresAt       time.Time
+}
+
+// ApprovalDecider handles an authenticated button callback from a channel.
+// channelType is the platform ("telegram", "feishu"), senderID is the platform user ID.
+type ApprovalDecider func(ctx context.Context, channelType, senderID, requestID string, approve bool) (string, error)
+
+// ApprovalCardChannel is optionally implemented by channels that support interactive
+// approve/deny cards (e.g. Telegram inline keyboard, Lark/Feishu interactive card).
+type ApprovalCardChannel interface {
+	SendApprovalCard(ctx context.Context, chatID string, card ApprovalCard) error
+	SetApprovalDecider(fn ApprovalDecider)
+}
+
 // WebhookChannel extends Channel with an HTTP handler that can be mounted
 // on the main gateway mux instead of starting a separate HTTP server.
 // This allows webhook-based channels (e.g. Feishu/Lark) to share the main

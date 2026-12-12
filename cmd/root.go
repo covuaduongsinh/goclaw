@@ -54,6 +54,7 @@ func init() {
 	rootCmd.AddCommand(onboardCmd())
 	rootCmd.AddCommand(versionCmd())
 	rootCmd.AddCommand(pairingCmd())
+	rootCmd.AddCommand(approvalsCmd())
 	rootCmd.AddCommand(agentCmd())
 	rootCmd.AddCommand(doctorCmd())
 	rootCmd.AddCommand(configCmd())

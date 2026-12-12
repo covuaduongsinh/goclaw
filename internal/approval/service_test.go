@@ -375,3 +375,43 @@ func TestDecide_ApproverCannotApproveOwnRequest(t *testing.T) {
 		}
 	}
 }
+
+func TestGate_MultiReplicaPollWakesWaiter(t *testing.T) {
+	st := newMemStore()
+	svc1 := newSvc(st, func(d *Deps) {
+		d.Config.SyncWait = 2 * time.Second
+		d.Config.PollInterval = 10 * time.Millisecond
+	})
+	svc2 := newSvc(st, func(d *Deps) {
+		d.Approvers = func(context.Context, uuid.UUID) []string { return []string{"boss"} }
+	})
+
+	done := make(chan *tools.Result, 1)
+	go func() {
+		done <- svc1.Gate(attendedCtx("alice"), fakeTool{"message"}, tools.EffectOutward, map[string]any{"a": 1})
+	}()
+
+	var id uuid.UUID
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		st.mu.Lock()
+		for k := range st.rows {
+			id = k
+		}
+		st.mu.Unlock()
+		if id != uuid.Nil {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if id == uuid.Nil {
+		t.Fatal("request was not created")
+	}
+	// Decide via svc2 (simulating another replica or CLI): svc1 must wake via DB poll.
+	if _, err := svc2.Decide(attendedCtx("x"), id, true, Actor{ID: "boss"}); err != nil {
+		t.Fatal(err)
+	}
+	if res := <-done; res != nil {
+		t.Fatalf("expected Gate on replica 1 to proceed after replica 2 decided, got %+v", res)
+	}
+}

@@ -198,6 +198,11 @@ func (c *Channel) handleTaskDetail(ctx context.Context, chatID int64, messageThr
 
 // handleCallbackQuery handles inline keyboard button presses.
 func (c *Channel) handleCallbackQuery(ctx context.Context, query *telego.CallbackQuery) {
+	if strings.HasPrefix(query.Data, "ap:") {
+		c.handleApprovalCallback(ctx, query)
+		return
+	}
+
 	// Always answer to dismiss the loading indicator.
 	// Inject tenant scope (callback queries bypass handleBotCommand).
 	ctx = store.WithTenantID(ctx, c.TenantID())

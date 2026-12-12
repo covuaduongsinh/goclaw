@@ -3,8 +3,11 @@ package tools
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"strings"
 	"time"
 
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
@@ -114,6 +117,22 @@ func (t *TeamTasksTool) executeRetry(ctx context.Context, args map[string]any) *
 	// Block retry to the lead agent — would cause self-dispatch loop.
 	if *task.OwnerAgentID == team.LeadAgentID {
 		return ErrorResult("cannot retry task assigned to the team lead — reassign to a team member first via update")
+	}
+
+	// Durable replay guard: never retry a task whose previous attempt already performed outward tools.
+	if dc := taskDispatchCount(task); dc > 0 {
+		if rep, ok := t.manager.(interface{ RunEffects() runguard.Ledger }); ok && rep.RunEffects() != nil {
+			logicalID := fmt.Sprintf("task:%s:%d", task.ID, dc)
+			prior, err := runguard.PriorOutward(ctx, rep.RunEffects(), logicalID)
+			if err != nil {
+				slog.Warn("team_tasks.retry.ledger_read_failed", "task_id", task.ID, "logical_id", logicalID, "error", err)
+			} else if len(prior) > 0 {
+				slog.Warn("security.run_not_replayed",
+					"source", "team_task_retry", "task_id", task.ID, "dispatch_count", dc, "outward_tools", prior)
+				return ErrorResult(fmt.Sprintf("%v (task already performed outward tools: %s)",
+					runguard.ErrInterrupted, strings.Join(prior, ",")))
+			}
+		}
 	}
 
 	// Reset status to pending first (AssignTask only transitions from pending).

@@ -1069,7 +1069,7 @@ func runGateway() {
 	)
 	defer sched.Stop()
 
-	approvals.start(ctx, sched)
+	approvals.start(ctx, sched, channelMgr)
 
 	// Start cron + heartbeat ticker, wire wake functions and adaptive throttle.
 	heartbeatTicker := startCronAndHeartbeat(pgStores, server, sched, msgBus, providerRegistry, channelMgr, cfg, heartbeatTool, heartbeatMethods)

@@ -401,5 +401,6 @@ func init() {
 		MsgApprovalGrantedChat: "✅ %s đã được duyệt; đang tiếp tục.",
 		MsgApprovalDeniedChat: "⛔ %s đã bị người duyệt từ chối.",
 		MsgApprovalExpiredChat: "⌛ Yêu cầu duyệt %s đã hết hạn và không được thực hiện.",
+		MsgApprovalLinkChat:    "⏳ Cần duyệt %s (%s). Xem trên Web UI: %s",
 	})
 }

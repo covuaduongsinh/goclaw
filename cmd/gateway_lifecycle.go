@@ -295,7 +295,7 @@ func (d *gatewayDeps) runLifecycle(
 	consumerDone := make(chan struct{})
 	go func() {
 		defer close(consumerDone)
-		consumeInboundMessages(ctx, inboundCtx, d.msgBus, d.agentRouter, d.cfg, deps.sched, d.channelMgr, deps.consumerTeamStore, d.pgStores.AgentLinks, deps.quotaChecker, d.pgStores.Sessions, d.pgStores.Agents, contactCollector, deps.postTurn, deps.subagentMgr, d.usageCapSvc, d.providerRegistry, d.teamWorkEmbedder)
+		consumeInboundMessages(ctx, inboundCtx, d.msgBus, d.agentRouter, d.cfg, deps.sched, d.channelMgr, deps.consumerTeamStore, d.pgStores.AgentLinks, deps.quotaChecker, d.pgStores.Sessions, d.pgStores.Agents, contactCollector, deps.postTurn, deps.subagentMgr, d.usageCapSvc, d.providerRegistry, d.teamWorkEmbedder, d.pgStores.RunEffects)
 	}()
 
 	// Webhook callback worker — delivers async webhook_calls rows to receiver callback_url.

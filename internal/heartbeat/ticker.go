@@ -257,7 +257,10 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 	slotID := ""
 	if t.effects != nil && hb.NextRunAt != nil {
 		slotID = fmt.Sprintf("heartbeat:%s:%d", agentIDStr, hb.NextRunAt.Unix())
-		if prior, err := runguard.PriorOutward(ctx, t.effects, slotID); err == nil && len(prior) > 0 {
+		prior, err := runguard.PriorOutward(ctx, t.effects, slotID)
+		if err != nil {
+			slog.Warn("heartbeat.ledger_read_failed", "agent", agentKey, "slot_id", slotID, "error", err)
+		} else if len(prior) > 0 {
 			slog.Warn("security.run_not_replayed", "source", "heartbeat", "agent", agentKey, "outward_tools", prior)
 			t.finishRun(ctx, hb, sessionKey, agentKey, "error",
 				fmt.Sprintf("%v (slot already performed: %s)", runguard.ErrInterrupted, strings.Join(prior, ",")), "", 0, 0, 0)
