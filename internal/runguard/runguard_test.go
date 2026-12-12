@@ -51,3 +51,37 @@ func TestAttemptError(t *testing.T) {
 		t.Fatalf("message should name source and tool: %v", got)
 	}
 }
+
+type memLedger struct {
+	mu   sync.Mutex
+	rows map[string][]string
+}
+
+func (m *memLedger) Record(_ context.Context, id, tool string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rows == nil {
+		m.rows = map[string][]string{}
+	}
+	m.rows[id] = append(m.rows[id], tool)
+	return nil
+}
+func (m *memLedger) Tools(_ context.Context, id string) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.rows[id], nil
+}
+
+func TestDurableTrackerSurvivesRestart(t *testing.T) {
+	l := &memLedger{}
+	first := NewDurableTracker(context.Background(), l, "webhook:42")
+	first.MarkOutward("message")
+	// "restart": a brand-new tracker/process asks the ledger about the same logical run.
+	prior, err := PriorOutward(context.Background(), l, "webhook:42")
+	if err != nil || len(prior) != 1 || prior[0] != "message" {
+		t.Fatalf("prior = %v, %v", prior, err)
+	}
+	if other, _ := PriorOutward(context.Background(), l, "webhook:43"); len(other) != 0 {
+		t.Fatal("ledger entries are per logical id")
+	}
+}

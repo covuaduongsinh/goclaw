@@ -327,6 +327,7 @@ func (d *gatewayDeps) runLifecycle(
 		)
 		// K6: decrypt raw secret for outbound HMAC signing using the same key as inbound verify.
 		ww.SetEncKey(os.Getenv("GOCLAW_ENCRYPTION_KEY"))
+		ww.SetRunEffects(d.pgStores.RunEffects)
 		var workerCtx context.Context
 		workerCtx, webhookWorkerCancel = context.WithCancel(ctx)
 		go ww.Run(workerCtx)

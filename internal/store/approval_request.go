@@ -70,6 +70,8 @@ type ApprovalStore interface {
 	// ExpireDue marks pending requests past their deadline as expired across ALL tenants (background
 	// job) and returns them so callers can notify.
 	ExpireDue(ctx context.Context, now time.Time) ([]ApprovalRequest, error)
+	// PurgeAllOlderThan is the cross-tenant retention sweep (background job only).
+	PurgeAllOlderThan(ctx context.Context, cutoff time.Time) (int64, error)
 	// PurgeOlderThan deletes decided/expired requests older than cutoff for the tenant in ctx.
 	PurgeOlderThan(ctx context.Context, cutoff time.Time) (int64, error)
 }

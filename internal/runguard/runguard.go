@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 )
@@ -26,6 +27,32 @@ type ctxKey struct{}
 type Tracker struct {
 	mu    sync.Mutex
 	tools []string
+
+	// Optional durable ledger: every outward start is also written (before the tool runs) so a
+	// restart or stale-lease reclaim can tell the logical run already acted.
+	ledger    Ledger
+	ledgerCtx context.Context
+	logicalID string
+}
+
+// Ledger is the durable record of outward starts per logical run (store.RunEffectStore).
+type Ledger interface {
+	Record(ctx context.Context, logicalID, toolName string) error
+	Tools(ctx context.Context, logicalID string) ([]string, error)
+}
+
+// NewDurableTracker is a Tracker that also persists each outward start under logicalID. ctx must
+// carry the tenant. A failed write is logged and the in-memory mark still applies.
+func NewDurableTracker(ctx context.Context, l Ledger, logicalID string) *Tracker {
+	return &Tracker{ledger: l, ledgerCtx: context.WithoutCancel(ctx), logicalID: logicalID}
+}
+
+// PriorOutward returns the outward tools a previous attempt of logicalID recorded.
+func PriorOutward(ctx context.Context, l Ledger, logicalID string) ([]string, error) {
+	if l == nil {
+		return nil, nil
+	}
+	return l.Tools(ctx, logicalID)
 }
 
 // NewTracker returns an empty tracker.
@@ -50,6 +77,11 @@ func (t *Tracker) MarkOutward(tool string) {
 	t.mu.Lock()
 	t.tools = append(t.tools, tool)
 	t.mu.Unlock()
+	if t.ledger != nil {
+		if err := t.ledger.Record(t.ledgerCtx, t.logicalID, tool); err != nil {
+			slog.Warn("runguard.ledger_record_failed", "logical_id", t.logicalID, "tool", tool, "error", err)
+		}
+	}
 }
 
 // OutwardPerformed reports whether any outward tool has started in this attempt.

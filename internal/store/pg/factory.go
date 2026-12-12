@@ -67,6 +67,7 @@ func NewPGStores(cfg store.StoreConfig) (*store.Stores, error) {
 		Episodic:               NewPGEpisodicStore(db),
 		MemoryRevisions:        NewPGMemoryRevisionStore(db),
 		Approvals:              NewPGApprovalStore(db),
+		RunEffects:             NewPGRunEffectStore(db),
 		EvolutionMetrics:       NewPGEvolutionMetricsStore(db),
 		EvolutionSuggestions:   NewPGEvolutionSuggestionStore(db),
 		BitrixPortals:          NewPGBitrixPortalStore(db, cfg.EncryptionKey),

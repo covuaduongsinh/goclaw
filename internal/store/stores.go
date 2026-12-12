@@ -46,6 +46,7 @@ type Stores struct {
 	Episodic              EpisodicStore
 	MemoryRevisions       MemoryRevisionStore
 	Approvals             ApprovalStore
+	RunEffects            RunEffectStore
 	EvolutionMetrics      EvolutionMetricsStore
 	EvolutionSuggestions  EvolutionSuggestionStore
 	BitrixPortals         BitrixPortalStore

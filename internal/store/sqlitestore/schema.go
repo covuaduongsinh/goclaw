@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 63
+const SchemaVersion = 64
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -128,6 +128,16 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);`,
+	// Version 63 → 64: durable ledger of outward actions per logical run (GĐ4c).
+	63: `CREATE TABLE IF NOT EXISTS run_outward_effects (
+    id         TEXT NOT NULL PRIMARY KEY,
+    tenant_id  TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    logical_id VARCHAR(255) NOT NULL,
+    tool_name  VARCHAR(200) NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_run_effects_logical ON run_outward_effects(tenant_id, logical_id);
+CREATE INDEX IF NOT EXISTS idx_run_effects_created ON run_outward_effects(created_at);`,
 	// Version 62 → 63: persistent tool approval requests (GĐ4b).
 	62: `CREATE TABLE IF NOT EXISTS approval_requests (
     id               TEXT NOT NULL PRIMARY KEY,

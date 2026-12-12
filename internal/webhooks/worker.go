@@ -27,6 +27,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/approval"
 	"github.com/nextlevelbuilder/goclaw/internal/crypto"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/security"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
@@ -168,6 +169,9 @@ type WorkerConfig struct {
 //   - Retention prune (hourly ticker)
 //   - CallbackLimiter (per-tenant concurrency cap)
 type WebhookWorker struct {
+	// effects is the durable replay ledger: a reclaimed call whose previous attempt already
+	// reached outward is failed as interrupted instead of re-running the agent. nil = off.
+	effects runguard.Ledger
 	calls    store.WebhookCallStore
 	webhooks store.WebhookStore
 	tenants  store.TenantStore
@@ -379,7 +383,7 @@ func (w *WebhookWorker) execute(ctx context.Context, call *store.WebhookCallData
 	var payloadCost float64
 
 	if len(call.Response) == 0 && call.AgentID != nil {
-		out, usage, calls, invokeErr := w.invokeAgentWithHeartbeat(tctx, call, req, lease)
+		out, usage, calls, invokeErr := w.runOrBlockReplay(tctx, call, req, lease)
 		if invokeErr != nil {
 			agentErrMsg = invokeErr.Error()
 			slog.Warn("webhook.worker.agent_invoke_failed",
@@ -966,4 +970,25 @@ func hostOnly(rawURL string) string {
 		}
 	}
 	return "[unknown]"
+}
+
+// SetRunEffects installs the durable replay ledger (see runguard.NewDurableTracker).
+func (w *WebhookWorker) SetRunEffects(l runguard.Ledger) { w.effects = l }
+
+// runOrBlockReplay runs the agent for a call unless a previous attempt (before a crash or a
+// stale-lease reclaim) already performed an outward action: re-running would repeat it. In that
+// case the call completes as failed/interrupted and the callback reports it.
+func (w *WebhookWorker) runOrBlockReplay(ctx context.Context, call *store.WebhookCallData, req asyncPayload, lease string) (string, *callbackUsage, []providers.CallUsage, error) {
+	logicalID := "webhook:" + call.ID.String()
+	if w.effects != nil {
+		prior, err := runguard.PriorOutward(ctx, w.effects, logicalID)
+		if err != nil {
+			slog.Warn("webhook.worker.ledger_read_failed", "call_id", call.ID, "error", err)
+		} else if len(prior) > 0 {
+			slog.Warn("security.run_not_replayed", "source", "webhook", "call_id", call.ID, "outward_tools", prior)
+			return "", nil, nil, fmt.Errorf("%w (webhook call %s, after outward tools: %s)", runguard.ErrInterrupted, call.ID, strings.Join(prior, ","))
+		}
+		ctx = runguard.WithTracker(ctx, runguard.NewDurableTracker(ctx, w.effects, logicalID))
+	}
+	return w.invokeAgentWithHeartbeat(ctx, call, req, lease)
 }

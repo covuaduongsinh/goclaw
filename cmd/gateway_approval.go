@@ -22,9 +22,10 @@ import (
 // approvalWiring owns the late-bound scheduler the approval service resumes runs on (the
 // scheduler is created after the tool registry that needs the gate).
 type approvalWiring struct {
-	svc   *approval.Service
-	bus   *bus.MessageBus
-	sched atomic.Pointer[scheduler.Scheduler]
+	svc    *approval.Service
+	stores *store.Stores
+	bus    *bus.MessageBus
+	sched  atomic.Pointer[scheduler.Scheduler]
 }
 
 // setupApprovals builds the persistent approval service and installs it as the tool registry's
@@ -33,7 +34,7 @@ func setupApprovals(stores *store.Stores, toolsReg *tools.Registry, msgBus *bus.
 	if stores == nil || stores.Approvals == nil {
 		return nil
 	}
-	w := &approvalWiring{bus: msgBus}
+	w := &approvalWiring{bus: msgBus, stores: stores}
 	w.svc = approval.NewService(approval.Deps{
 		Store:     stores.Approvals,
 		Approvers: agentApprovers(stores.Agents),
@@ -65,6 +66,7 @@ func (w *approvalWiring) start(ctx context.Context, sched *scheduler.Scheduler) 
 	}
 	w.sched.Store(sched)
 	go w.svc.RunExpiry(ctx, time.Minute)
+	go retentionSweep(ctx, w.stores)
 }
 
 // resume continues a run whose request was approved while nobody was waiting synchronously: it
@@ -144,5 +146,34 @@ func notifyApproval(ctx context.Context, msgBus *bus.MessageBus, e approval.Even
 	}
 	if text != "" {
 		msgBus.PublishOutbound(bus.OutboundMessage{Channel: r.Channel, ChatID: r.ChatID, Content: text, TenantID: r.TenantID})
+	}
+}
+
+// retentionSweep deletes decided approval requests and replay-ledger rows older than 30 days
+// (a replay guard only matters for retries/reclaims, which happen within hours).
+func retentionSweep(ctx context.Context, stores *store.Stores) {
+	t := time.NewTicker(6 * time.Hour)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			cutoff := time.Now().Add(-30 * 24 * time.Hour)
+			if stores.Approvals != nil {
+				if n, err := stores.Approvals.PurgeAllOlderThan(ctx, cutoff); err != nil {
+					slog.Warn("approval.retention_failed", "error", err)
+				} else if n > 0 {
+					slog.Info("approval.retention", "deleted", n)
+				}
+			}
+			if stores.RunEffects != nil {
+				if n, err := stores.RunEffects.PurgeAllOlderThan(ctx, cutoff); err != nil {
+					slog.Warn("run_effects.retention_failed", "error", err)
+				} else if n > 0 {
+					slog.Info("run_effects.retention", "deleted", n)
+				}
+			}
+		}
 	}
 }

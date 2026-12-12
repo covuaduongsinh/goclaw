@@ -54,6 +54,7 @@ func startCronAndHeartbeat(
 	// Start heartbeat ticker (routes through scheduler's cron lane)
 	heartbeatTicker := heartbeat.NewTicker(heartbeat.TickerConfig{
 		Store:         pgStores.Heartbeats,
+		RunEffects:    pgStores.RunEffects,
 		Agents:        pgStores.Agents,
 		Sessions:      pgStores.Sessions,
 		ProviderStore: pgStores.Providers,
