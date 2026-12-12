@@ -1,8 +1,11 @@
 package cron
 
 import (
+	"errors"
 	"math/rand/v2"
 	"time"
+
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 )
 
 // RetryConfig controls exponential backoff retry for failed cron jobs.
@@ -28,6 +31,10 @@ func ExecuteWithRetry(fn func() (string, error), cfg RetryConfig) (result string
 		result, err = fn()
 		if err == nil {
 			return result, attempt + 1, nil
+		}
+		// The attempt already reached outward (message, email, webhook…): never run it again.
+		if errors.Is(err, runguard.ErrInterrupted) {
+			return "", attempt + 1, err
 		}
 
 		if attempt < cfg.MaxRetries {

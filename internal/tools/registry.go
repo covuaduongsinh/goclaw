@@ -223,6 +223,9 @@ func (r *Registry) ExecuteWithContext(ctx context.Context, name string, args map
 		}
 	}
 
+	// Replay guard: remember that this attempt reached outward (before executing — a failing
+	// outward call may still have partially happened), so retry paths never re-run it.
+	MarkIfReplayUnsafe(ctx, tool)
 	start := time.Now()
 	result := safeExecute(tool, ctx, args)
 	duration := time.Since(start)

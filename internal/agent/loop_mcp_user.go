@@ -271,6 +271,7 @@ func (l *Loop) getUserMCPTools(ctx context.Context, userID string) []tools.Tool 
 			}
 			bt := mcpbridge.NewBridgeTool(srv.Name, mcpTool, entry.ClientPtr(), srv.ToolPrefix, srv.TimeoutSec, entry.Connected(), srv.ID, l.mcpGrantChecker).
 				WithHints(hints.Global, hints.HintFor(mcpTool.Name)).
+				WithReadOnly(hints.IsReadOnly(mcpTool.Name)).
 				WithForceReconnect(entry.RequestForceReconnect())
 			userTools = append(userTools, bt)
 		}
@@ -331,6 +332,7 @@ func (l *Loop) executeToolForActor(
 				if pa, ok := t.(tools.PeerKindAware); ok {
 					pa.SetPeerKind(peerKind)
 				}
+				tools.MarkIfReplayUnsafe(ctx, t)
 				return t.Execute(ctx, args)
 			}
 		}

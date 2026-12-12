@@ -175,6 +175,7 @@ func (m *Manager) registerBridgeTools(ss *serverState, mcpTools []mcpgo.Tool, se
 
 		bt := NewBridgeTool(serverName, mcpTool, &ss.clientPtr, toolPrefix, timeoutSec, &ss.connected, serverID, m.grantChecker).
 			WithHints(hints.Global, hints.HintFor(mcpTool.Name)).
+			WithReadOnly(hints.IsReadOnly(mcpTool.Name)).
 			WithForceReconnect(func(reason string) { ss.requestForceReconnect(reason) })
 
 		if _, exists := m.registry.Get(bt.Name()); exists {
@@ -280,6 +281,7 @@ func (m *Manager) registerPoolBridgeTools(entry *poolEntry, serverName, toolPref
 
 		bt := NewBridgeTool(serverName, mcpTool, &entry.state.clientPtr, toolPrefix, timeoutSec, &entry.state.connected, serverID, m.grantChecker).
 			WithHints(hints.Global, hints.HintFor(mcpTool.Name)).
+			WithReadOnly(hints.IsReadOnly(mcpTool.Name)).
 			WithForceReconnect(entry.RequestForceReconnect())
 
 		if _, exists := m.registry.Get(bt.Name()); exists {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -983,6 +984,14 @@ func IsOAuthActive(settings json.RawMessage) bool {
 type ToolHints struct {
 	Global string            `json:"global,omitempty"`
 	Tools  map[string]string `json:"tools,omitempty"`
+	// ReadOnlyTools lists original MCP tool names the admin vouches are read-only. Every other MCP
+	// tool is classified outward (external side effects assumed) for approvals and no-replay.
+	ReadOnlyTools []string `json:"read_only_tools,omitempty"`
+}
+
+// IsReadOnly reports whether the admin marked toolName as read-only.
+func (h ToolHints) IsReadOnly(toolName string) bool {
+	return slices.Contains(h.ReadOnlyTools, toolName)
 }
 
 // ParseToolHints extracts tool description hints from an MCP server's Settings JSONB.

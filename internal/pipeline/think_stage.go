@@ -161,6 +161,9 @@ func (s *ThinkStage) Execute(ctx context.Context, state *RunState) error {
 		(resp.FinishReason == "tool_calls" && toolCallsHaveMissingRequiredArgs(resp.ToolCalls)))
 	parseErr := !truncated && toolCallsHaveParseErrors(resp.ToolCalls)
 	if truncated || parseErr {
+		// The batch is discarded and re-requested: ToolStage runs in this same iteration and must not
+		// execute the complete siblings of a broken call (an outward one would then run twice).
+		state.Think.LastResponse = nil
 		state.Think.TruncRetries++
 		if state.Think.TruncRetries >= maxTruncRetries {
 			s.result = AbortRun

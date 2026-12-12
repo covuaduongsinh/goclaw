@@ -15,6 +15,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/config"
 	"github.com/nextlevelbuilder/goclaw/internal/cronexec"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/sessions"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
@@ -120,6 +121,10 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		cronCtx, cancelCron := context.WithTimeout(context.Background(), jobTimeout)
 		defer cancelCron()
 		cronCtx = cronTenantContext(cronCtx, tenantStore, job.TenantID)
+		// Replay guard: if this attempt reaches outward and then fails, cron.ExecuteWithRetry must
+		// not run the job again (it would repeat the message/email/webhook).
+		guard := runguard.NewTracker()
+		cronCtx = runguard.WithTracker(cronCtx, guard)
 		if job.Payload.CredentialUserID != "" {
 			cronCtx = store.WithCredentialUserID(cronCtx, job.Payload.CredentialUserID)
 		}
@@ -189,10 +194,18 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		select {
 		case outcome = <-outCh:
 		case <-cronCtx.Done():
-			return nil, fmt.Errorf("cron job %s timed out after %s", job.Name, jobTimeout)
+			// The run was cancelled by the same deadline but may still be finishing a tool call.
+			// Give it a short grace period before reading the tracker; if it is still running,
+			// assume it may yet act and refuse to replay.
+			select {
+			case <-outCh:
+			case <-time.After(cronTimeoutGrace):
+				guard.MarkOutward("run_still_active_after_timeout")
+			}
+			return nil, cronAttemptError(guard, job.Name, fmt.Errorf("cron job %s timed out after %s", job.Name, jobTimeout))
 		}
 		if err := outcome.Failure(); err != nil {
-			return nil, err
+			return nil, cronAttemptError(guard, job.Name, err)
 		}
 
 		result := outcome.Result
