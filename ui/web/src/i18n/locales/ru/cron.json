@@ -169,5 +169,21 @@
   "payload": {
     "agent": "Агент",
     "command": "Команда"
+  },
+  "limits": {
+    "maxRunDurationSeconds": "Макс. длительность (сек)",
+    "maxDailyRuns": "Макс. AI запусков / 24ч",
+    "precheckType": "Предпроверка",
+    "precheckNone": "Нет (запускать всегда)",
+    "precheckHttpJson": "HTTP GET (JSONPath)",
+    "precheckMcpTool": "MCP-инструмент (только чтение)",
+    "precheckUrl": "URL проверки",
+    "precheckJsonPath": "JSONPath (напр. $.data.latest_id)",
+    "precheckMcpServer": "MCP сервер",
+    "precheckMcpToolName": "Имя MCP инструмента"
+  },
+  "occurrences": {
+    "title": "Журнал запусков по расписанию",
+    "missedCount": "пропущено {{count}} раз"
   }
 }

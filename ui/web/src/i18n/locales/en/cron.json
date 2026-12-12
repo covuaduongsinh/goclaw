@@ -169,5 +169,21 @@
   "payload": {
     "agent": "Agent",
     "command": "Command"
+  },
+  "limits": {
+    "maxRunDurationSeconds": "Max Run Duration (seconds)",
+    "maxDailyRuns": "Max AI Runs / 24h",
+    "precheckType": "Pre-check",
+    "precheckNone": "None (always run)",
+    "precheckHttpJson": "HTTP GET (JSONPath)",
+    "precheckMcpTool": "Read-only MCP tool",
+    "precheckUrl": "Check URL",
+    "precheckJsonPath": "JSONPath (e.g. $.data.latest_id)",
+    "precheckMcpServer": "MCP Server",
+    "precheckMcpToolName": "MCP Tool Name"
+  },
+  "occurrences": {
+    "title": "Scheduled Occurrences",
+    "missedCount": "missed {{count}} times"
   }
 }

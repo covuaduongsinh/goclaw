@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { CronCommandSpec, CronSchedule } from "./hooks/use-cron";
+import type { CronCommandSpec, CronPrecheckConfig, CronSchedule } from "./hooks/use-cron";
 import { slugify } from "@/lib/slug";
 import { useAgents } from "@/pages/agents/hooks/use-agents";
 import { cronCreateSchema, type CronCreateFormData } from "@/schemas/cron.schema";
@@ -27,6 +27,9 @@ interface CronFormDialogProps {
     message?: string;
     command?: CronCommandSpec;
     agentId?: string;
+    maxRunDurationSeconds?: number;
+    maxDailyRuns?: number;
+    precheckConfig?: CronPrecheckConfig;
   }) => Promise<void>;
 }
 
@@ -51,11 +54,19 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
       scheduleKind: "every",
       everyValue: "60",
       cronExpr: "0 * * * *",
+      maxRunDurationSeconds: "10800",
+      maxDailyRuns: "24",
+      precheckType: "none",
+      precheckUrl: "",
+      precheckJsonPath: "",
+      precheckMcpServer: "",
+      precheckMcpTool: "",
     },
   });
 
   const scheduleKind = watch("scheduleKind");
   const payloadKind = watch("payloadKind");
+  const precheckType = watch("precheckType");
 
   const onFormSubmit = async (data: CronCreateFormData) => {
     let schedule: CronSchedule;
@@ -78,12 +89,22 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
       } satisfies CronCommandSpec
       : undefined;
 
+    const precheckConfig: CronPrecheckConfig | undefined =
+      data.precheckType === "http_json"
+        ? { type: "http_json", url: data.precheckUrl?.trim(), jsonPath: data.precheckJsonPath?.trim() }
+        : data.precheckType === "mcp_readonly_tool"
+          ? { type: "mcp_readonly_tool", mcpServer: data.precheckMcpServer?.trim(), mcpTool: data.precheckMcpTool?.trim(), jsonPath: data.precheckJsonPath?.trim() }
+          : undefined;
+
     await onSubmit({
       name: data.name,
       schedule,
       message: data.payloadKind === "agent_turn" ? data.message : undefined,
       command,
       agentId: data.agentId || undefined,
+      maxRunDurationSeconds: data.maxRunDurationSeconds ? Number(data.maxRunDurationSeconds) : undefined,
+      maxDailyRuns: data.maxDailyRuns ? Number(data.maxDailyRuns) : undefined,
+      precheckConfig,
     });
     onOpenChange(false);
     reset();
@@ -246,6 +267,63 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
               <div className="space-y-2">
                 <Label>{t("detail.commandInput")}</Label>
                 <Textarea {...register("commandInput")} rows={3} className="font-mono text-base md:text-sm" placeholder={t("detail.none")} />
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>{t("limits.maxRunDurationSeconds")}</Label>
+              <Input type="number" min={60} {...register("maxRunDurationSeconds")} className="text-base md:text-sm" />
+            </div>
+            <div className="space-y-2">
+              <Label>{t("limits.maxDailyRuns")}</Label>
+              <Input type="number" min={1} {...register("maxDailyRuns")} className="text-base md:text-sm" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>{t("limits.precheckType")}</Label>
+            <Controller
+              name="precheckType"
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value || "none"} onValueChange={field.onChange}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{t("limits.precheckNone")}</SelectItem>
+                    <SelectItem value="http_json">{t("limits.precheckHttpJson")}</SelectItem>
+                    <SelectItem value="mcp_readonly_tool">{t("limits.precheckMcpTool")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+          {precheckType === "http_json" && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{t("limits.precheckUrl")}</Label>
+                <Input {...register("precheckUrl")} placeholder="https://..." className="text-base md:text-sm" />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("limits.precheckJsonPath")}</Label>
+                <Input {...register("precheckJsonPath")} placeholder="$.data.latest_id" className="text-base md:text-sm" />
+              </div>
+            </div>
+          )}
+          {precheckType === "mcp_readonly_tool" && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label>{t("limits.precheckMcpServer")}</Label>
+                <Input {...register("precheckMcpServer")} className="text-base md:text-sm" />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("limits.precheckMcpToolName")}</Label>
+                <Input {...register("precheckMcpTool")} className="text-base md:text-sm" />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("limits.precheckJsonPath")}</Label>
+                <Input {...register("precheckJsonPath")} placeholder="$.items" className="text-base md:text-sm" />
               </div>
             </div>
           )}

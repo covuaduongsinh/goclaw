@@ -95,6 +95,19 @@ func (s *PGCronStore) UpdateJob(ctx context.Context, jobID string, patch store.C
 	if patch.Model != nil {
 		updates["model"] = *patch.Model
 	}
+	if patch.MaxRunDurationSeconds != nil {
+		updates["max_run_duration_seconds"] = *patch.MaxRunDurationSeconds
+	}
+	if patch.MaxDailyRuns != nil {
+		updates["max_daily_runs"] = *patch.MaxDailyRuns
+	}
+	if patch.PrecheckConfig != nil {
+		if patch.PrecheckConfig.Type == "" {
+			updates["precheck_config"] = nil
+		} else if b, err := json.Marshal(patch.PrecheckConfig); err == nil {
+			updates["precheck_config"] = b
+		}
+	}
 
 	if patch.Message != "" || patch.Command != nil {
 		payload := current.Payload

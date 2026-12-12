@@ -20,8 +20,9 @@ type PGCronStore struct {
 	mu        sync.Mutex
 	baseCtx   context.Context    // lifecycle context for background DB operations
 	cancelCtx context.CancelFunc // cancelled on Stop()
-	onJob     func(job *store.CronJob) (*store.CronJobResult, error)
-	onEvent   func(event store.CronEvent)
+	onJob      func(job *store.CronJob) (*store.CronJobResult, error)
+	onPrecheck store.CronPrecheckHandler
+	onEvent    func(event store.CronEvent)
 	running   bool
 	stop      chan struct{}
 
@@ -37,6 +38,13 @@ type PGCronStore struct {
 
 func NewPGCronStore(db *sql.DB) *PGCronStore {
 	return &PGCronStore{db: db, cacheTTL: defaultCronCacheTTL, retryCfg: cron.DefaultRetryConfig()}
+}
+
+// SetPrecheckHandler sets the deterministic precheck callback evaluated before AI execution.
+func (s *PGCronStore) SetPrecheckHandler(fn store.CronPrecheckHandler) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onPrecheck = fn
 }
 
 // SetRetryConfig overrides the default retry configuration.

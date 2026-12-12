@@ -3,6 +3,7 @@
 package sqlitestore
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/cron"
+	"github.com/nextlevelbuilder/goclaw/internal/cron/precheck"
 	"github.com/nextlevelbuilder/goclaw/internal/safego"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
@@ -42,7 +44,8 @@ func (s *SQLiteCronStore) refreshJobCache() {
 		`SELECT id, tenant_id, agent_id, user_id, name, enabled, schedule_kind, cron_expression, run_at, timezone,
 		 interval_ms, payload, delete_after_run, stateless, deliver, deliver_channel, deliver_to, wake_heartbeat,
 		 next_run_at, last_run_at, last_status, last_error,
-		 created_at, updated_at, provider_id, model FROM cron_jobs WHERE enabled = 1`)
+		 created_at, updated_at, provider_id, model,
+		 max_run_duration_seconds, max_daily_runs, consecutive_errors, precheck_config, precheck_cursor FROM cron_jobs WHERE enabled = 1`)
 	if err != nil {
 		return
 	}
@@ -92,7 +95,7 @@ func (s *SQLiteCronStore) recomputeStaleJobs() {
 
 	now := time.Now()
 	rows, err := s.db.QueryContext(s.baseCtx,
-		`SELECT id, schedule_kind, cron_expression, run_at, timezone, interval_ms
+		`SELECT id, tenant_id, schedule_kind, cron_expression, run_at, timezone, interval_ms, next_run_at
 		 FROM cron_jobs WHERE enabled = 1 AND (next_run_at IS NULL OR next_run_at < ?)`, now)
 	if err != nil {
 		slog.Warn("cron: failed to query stale jobs", "error", err)
@@ -102,13 +105,13 @@ func (s *SQLiteCronStore) recomputeStaleJobs() {
 
 	var fixed int
 	for rows.Next() {
-		var id uuid.UUID
+		var id, tenantID uuid.UUID
 		var scheduleKind string
 		var cronExpr, tz *string
-		var runAt *time.Time
+		var runAt, prevNextRun nullSqliteTime
 		var intervalMS *int64
 
-		if err := rows.Scan(&id, &scheduleKind, &cronExpr, &runAt, &tz, &intervalMS); err != nil {
+		if err := rows.Scan(&id, &tenantID, &scheduleKind, &cronExpr, &runAt, &tz, &intervalMS, &prevNextRun); err != nil {
 			continue
 		}
 
@@ -116,8 +119,8 @@ func (s *SQLiteCronStore) recomputeStaleJobs() {
 		if cronExpr != nil {
 			schedule.Expr = *cronExpr
 		}
-		if runAt != nil {
-			ms := runAt.UnixMilli()
+		if runAt.Valid {
+			ms := runAt.Time.UnixMilli()
 			schedule.AtMS = &ms
 		}
 		if intervalMS != nil {
@@ -127,17 +130,34 @@ func (s *SQLiteCronStore) recomputeStaleJobs() {
 			schedule.TZ = *tz
 		}
 
-		next := computeNextRun(&schedule, now, s.defaultTZ)
-		if next == nil {
-			if scheduleKind == "at" {
-				if _, err := s.db.ExecContext(s.baseCtx, "UPDATE cron_jobs SET enabled = 0, updated_at = ? WHERE id = ?", now, id); err != nil {
-					slog.Warn("cron: failed to disable one-shot job", "id", id, "error", err)
-				}
+		var targetNext *time.Time
+		if prevNextRun.Valid && prevNextRun.Time.Before(now) {
+			catchup := cron.ComputeMissedCatchup(prevNextRun.Time, now, cron.DefaultMaxCatchupAge, func(after time.Time) *time.Time {
+				return computeNextRun(&schedule, after, s.defaultTZ)
+			})
+			if catchup.MissedCount > 0 {
+				_ = s.recordMissedOccurrence(s.baseCtx, tenantID, id, prevNextRun.Time, catchup.MissedCount)
 			}
-			continue
+			if catchup.CatchupAt != nil {
+				staggered := now.Add(cron.StaggerOffset(fixed))
+				targetNext = &staggered
+			}
+		}
+		if targetNext == nil {
+			next := computeNextRun(&schedule, now, s.defaultTZ)
+			if next == nil {
+				if scheduleKind == "at" {
+					if _, err := s.db.ExecContext(s.baseCtx, "UPDATE cron_jobs SET enabled = 0, updated_at = ? WHERE id = ?", now, id); err != nil {
+						slog.Warn("cron: failed to disable one-shot job", "id", id, "error", err)
+					}
+				}
+				continue
+			}
+			staggered := next.Add(cron.StaggerOffset(fixed))
+			targetNext = &staggered
 		}
 
-		if _, err := s.db.ExecContext(s.baseCtx, "UPDATE cron_jobs SET next_run_at = ?, updated_at = ? WHERE id = ?", *next, now, id); err != nil {
+		if _, err := s.db.ExecContext(s.baseCtx, "UPDATE cron_jobs SET next_run_at = ?, updated_at = ? WHERE id = ?", *targetNext, now, id); err != nil {
 			slog.Warn("cron: failed to advance stale job", "id", id, "error", err)
 		}
 		fixed++
@@ -228,8 +248,10 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 		scheduledAtMS = nil
 	}
 
-	if reloadClaimed {
-		if id, parseErr := uuid.Parse(job.ID); parseErr == nil {
+	var jobUUID uuid.UUID
+	if id, parseErr := uuid.Parse(job.ID); parseErr == nil {
+		jobUUID = id
+		if reloadClaimed {
 			freshJob, ok := s.loadClaimedJob(id)
 			if !ok {
 				slog.Info("cron job skipped after claim state changed", "id", job.ID)
@@ -239,20 +261,72 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 		}
 	}
 
-	startTime := time.Now()
+	var occTime *time.Time
+	if reloadClaimed && scheduledAtMS != nil && jobUUID != uuid.Nil {
+		t := time.UnixMilli(*scheduledAtMS).UTC()
+		claimed, err := s.claimOccurrence(s.baseCtx, job.TenantID, jobUUID, t)
+		if err != nil {
+			slog.Warn("cron: failed to claim occurrence", "job_id", job.ID, "error", err)
+		} else if !claimed {
+			slog.Info("cron: occurrence already claimed, skipping duplicate", "job_id", job.ID, "scheduled_for", t)
+			return
+		}
+		occTime = &t
+	}
 
+	startTime := time.Now()
 	var lastResult *store.CronJobResult
-	resultStr, attempts, err := cron.ExecuteWithRetry(func() (string, error) {
-		r, e := handler(&job)
-		if e != nil {
-			return "", e
+	var resultStr string
+	var attempts int
+	var err error
+	var precheckRes precheck.Result
+	skippedReason := ""
+
+	if jobUUID != uuid.Nil && !job.Payload.IsCommand() {
+		maxDaily := job.MaxDailyRuns
+		if maxDaily <= 0 {
+			maxDaily = cron.DefaultMaxDailyRuns
 		}
-		lastResult = r
-		if r != nil {
-			return r.Content, nil
+		if cnt, cerr := s.countRecentAIRuns(s.baseCtx, jobUUID, startTime.Add(-24*time.Hour)); cerr == nil && cnt >= maxDaily {
+			skippedReason = "daily_cap"
 		}
-		return "", nil
-	}, s.retryCfg)
+	}
+
+	if skippedReason == "" && job.PrecheckConfig != nil && job.PrecheckConfig.Type != "" {
+		s.mu.Lock()
+		precheckFn := s.onPrecheck
+		s.mu.Unlock()
+		if precheckFn != nil {
+			precheckRes, err = precheckFn(s.baseCtx, &job)
+		} else {
+			precheckRes, err = precheck.Run(s.baseCtx, *job.PrecheckConfig, job.PrecheckCursor, nil, nil)
+		}
+		if err == nil && !precheckRes.HasNew {
+			skippedReason = "nothing_new"
+		}
+	}
+
+	if skippedReason != "" {
+		if occTime != nil && jobUUID != uuid.Nil {
+			_ = s.completeOccurrence(s.baseCtx, jobUUID, *occTime, "skipped", skippedReason)
+		}
+		s.rescheduleJobAfterRun(jobUUID, job, scheduledAtMS, startTime, "skipped", nil, job.ConsecutiveErrors)
+		return
+	}
+
+	if err == nil {
+		resultStr, attempts, err = cron.ExecuteWithRetry(func() (string, error) {
+			r, e := handler(&job)
+			if e != nil {
+				return "", e
+			}
+			lastResult = r
+			if r != nil {
+				return r.Content, nil
+			}
+			return "", nil
+		}, s.retryCfg)
+	}
 
 	durationMS := time.Since(startTime).Milliseconds()
 
@@ -263,10 +337,28 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 	now := time.Now()
 	status := "ok"
 	var lastError *string
+	consecErrors := 0
 	if err != nil {
 		status = "error"
 		errStr := err.Error()
 		lastError = &errStr
+		consecErrors = job.ConsecutiveErrors + 1
+	} else if precheckRes.NextCursor != "" && jobUUID != uuid.Nil {
+		_ = s.updatePrecheckCursor(s.baseCtx, jobUUID, precheckRes.NextCursor)
+	}
+
+	if occTime != nil && jobUUID != uuid.Nil {
+		if err != nil {
+			reason := ""
+			if errors.Is(err, context.DeadlineExceeded) {
+				reason = "timeout"
+			}
+			_ = s.completeOccurrence(s.baseCtx, jobUUID, *occTime, "failed", reason)
+		} else if (lastResult != nil && lastResult.Quiet) || cron.IsQuietOutput(resultStr) {
+			_ = s.completeOccurrence(s.baseCtx, jobUUID, *occTime, "ran", "quiet")
+		} else {
+			_ = s.completeOccurrence(s.baseCtx, jobUUID, *occTime, "ran", "")
+		}
 	}
 
 	var inputTokens, outputTokens int
@@ -281,7 +373,7 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 		truncated := cron.TruncateOutput(resultStr)
 		summary = &truncated
 	}
-	if id, parseErr := uuid.Parse(job.ID); parseErr == nil {
+	if jobUUID != uuid.Nil {
 		var agentUUID *uuid.UUID
 		if aid, aidErr := uuid.Parse(job.AgentID); aidErr == nil {
 			agentUUID = &aid
@@ -289,50 +381,13 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 		if _, err := s.db.ExecContext(s.baseCtx,
 			`INSERT INTO cron_run_logs (id, job_id, agent_id, status, error, summary, duration_ms, input_tokens, output_tokens, ran_at)
 			 VALUES (?,?,?,?,?,?,?,?,?,?)`,
-			logID, id, agentUUID, status, lastError, summary, durationMS, inputTokens, outputTokens, now,
+			logID, jobUUID, agentUUID, status, lastError, summary, durationMS, inputTokens, outputTokens, now,
 		); err != nil {
 			slog.Warn("cron: failed to insert run log", "job_id", job.ID, "error", err)
 		}
 	}
 
-	if job.DeleteAfterRun {
-		if id, parseErr := uuid.Parse(job.ID); parseErr == nil {
-			if _, err := s.db.ExecContext(s.baseCtx, "DELETE FROM cron_jobs WHERE id = ?", id); err != nil {
-				slog.Warn("cron: failed to delete one-shot job", "job_id", job.ID, "error", err)
-			}
-		}
-	} else if id, parseErr := uuid.Parse(job.ID); parseErr == nil {
-		schedule := job.Schedule
-		var nextRunValue any
-
-		// For "every" (interval) jobs, compute next run from the original scheduled
-		// time (anchor) instead of "now". This prevents drift and synchronization
-		// of interval-based jobs after server restarts.
-		if schedule.Kind == "every" && scheduledAtMS != nil && schedule.EveryMS != nil && *schedule.EveryMS > 0 {
-			anchor := time.UnixMilli(*scheduledAtMS)
-			interval := time.Duration(*schedule.EveryMS) * time.Millisecond
-			// O(1) advance to the next future slot from anchor
-			elapsed := now.Sub(anchor)
-			periods := int64(elapsed / interval)
-			next := anchor.Add(interval * time.Duration(periods+1))
-			nextRunValue = next
-		} else {
-			next := computeNextRun(&schedule, now, s.defaultTZ)
-			if next != nil {
-				nextRunValue = *next
-			}
-		}
-
-		if _, err := s.db.ExecContext(s.baseCtx,
-			`UPDATE cron_jobs SET
-			 last_run_at = ?, last_status = ?, last_error = ?, updated_at = ?,
-			 next_run_at = CASE WHEN enabled = 1 AND next_run_at IS NULL THEN ? ELSE next_run_at END
-			 WHERE id = ?`,
-			now, status, lastError, now, nextRunValue, id,
-		); err != nil {
-			slog.Warn("cron: failed to update job after run", "job_id", job.ID, "error", err)
-		}
-	}
+	s.rescheduleJobAfterRun(jobUUID, job, scheduledAtMS, now, status, lastError, consecErrors)
 
 	evt := store.CronEvent{Action: "completed", JobID: job.ID, JobName: job.Name, UserID: job.UserID, Status: status}
 	if err != nil {
@@ -340,6 +395,54 @@ func (s *SQLiteCronStore) executeOneJob(job store.CronJob, handler func(job *sto
 		evt.Error = err.Error()
 	}
 	s.emitEvent(evt)
+}
+
+func (s *SQLiteCronStore) rescheduleJobAfterRun(id uuid.UUID, job store.CronJob, scheduledAtMS *int64, now time.Time, status string, lastError *string, consecErrors int) {
+	if job.DeleteAfterRun {
+		if id != uuid.Nil {
+			if _, err := s.db.ExecContext(s.baseCtx, "DELETE FROM cron_jobs WHERE id = ?", id); err != nil {
+				slog.Warn("cron: failed to delete one-shot job", "job_id", job.ID, "error", err)
+			}
+		}
+		return
+	}
+	if id == uuid.Nil {
+		return
+	}
+	schedule := job.Schedule
+	var nextRun *time.Time
+
+	if schedule.Kind == "every" && scheduledAtMS != nil && schedule.EveryMS != nil && *schedule.EveryMS > 0 {
+		anchor := time.UnixMilli(*scheduledAtMS)
+		interval := time.Duration(*schedule.EveryMS) * time.Millisecond
+		elapsed := now.Sub(anchor)
+		periods := int64(elapsed / interval)
+		next := anchor.Add(interval * time.Duration(periods+1))
+		nextRun = &next
+	} else {
+		nextRun = computeNextRun(&schedule, now, s.defaultTZ)
+	}
+
+	if consecErrors > 0 && nextRun != nil {
+		backoffAt := now.Add(cron.BackoffDelay(consecErrors))
+		if nextRun.Before(backoffAt) {
+			nextRun = &backoffAt
+		}
+	}
+
+	var nextRunValue any
+	if nextRun != nil {
+		nextRunValue = *nextRun
+	}
+	if _, err := s.db.ExecContext(s.baseCtx,
+		`UPDATE cron_jobs SET
+		 last_run_at = ?, last_status = ?, last_error = ?, consecutive_errors = ?, updated_at = ?,
+		 next_run_at = CASE WHEN enabled = 1 AND next_run_at IS NULL THEN ? ELSE next_run_at END
+		 WHERE id = ?`,
+		now, status, lastError, consecErrors, now, nextRunValue, id,
+	); err != nil {
+		slog.Warn("cron: failed to update job after run", "job_id", job.ID, "error", err)
+	}
 }
 
 func (s *SQLiteCronStore) claimDueJob(id uuid.UUID, now time.Time) bool {
@@ -366,7 +469,8 @@ func (s *SQLiteCronStore) loadClaimedJob(id uuid.UUID) (*store.CronJob, bool) {
 		`SELECT id, tenant_id, agent_id, user_id, name, enabled, schedule_kind, cron_expression, run_at, timezone,
 		 interval_ms, payload, delete_after_run, stateless, deliver, deliver_channel, deliver_to, wake_heartbeat,
 		 next_run_at, last_run_at, last_status, last_error,
-		 created_at, updated_at, provider_id, model
+		 created_at, updated_at, provider_id, model,
+		 max_run_duration_seconds, max_daily_runs, consecutive_errors, precheck_config, precheck_cursor
 		 FROM cron_jobs
 		 WHERE id = ? AND enabled = 1 AND next_run_at IS NULL`,
 		id,
