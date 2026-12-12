@@ -16,6 +16,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 	"github.com/nextlevelbuilder/goclaw/internal/scheduler"
 	"github.com/nextlevelbuilder/goclaw/internal/sessions"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
@@ -277,7 +278,10 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 	}
 
 	for attempt := range maxAttempts {
-		outCh := t.runAgent(ctx, agent.RunRequest{
+		// A retry re-runs the whole turn: once an outward tool (message, send_file, ...)
+		// has fired in this attempt, running again would send it twice.
+		guard := runguard.NewTracker()
+		outCh := t.runAgent(runguard.WithTracker(ctx, guard), agent.RunRequest{
 			SessionKey:        sessionKey,
 			Message:           prompt,
 			Channel:           channel,
@@ -302,6 +306,12 @@ func (t *Ticker) runOne(ctx context.Context, hb store.AgentHeartbeat) {
 			break
 		}
 		lastErr = outcome.Err
+		if wrapped := runguard.AttemptError(guard, "heartbeat", outcome.Err); wrapped != outcome.Err {
+			slog.Warn("security.run_not_replayed", "source", "heartbeat", "agent", agentKey,
+				"outward_tools", guard.OutwardTools(), "error", outcome.Err)
+			lastErr = wrapped
+			break
+		}
 		if attempt < maxAttempts-1 {
 			// Exponential backoff between retries.
 			time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)

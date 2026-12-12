@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/nextlevelbuilder/goclaw/internal/runguard"
 )
 
 // Chat runs the CLI synchronously and returns the final response.
@@ -57,6 +59,7 @@ func (p *ClaudeCLIProvider) Chat(ctx context.Context, req ChatRequest) (*ChatRes
 	}
 
 	for {
+		markCLIOutward(ctx)
 		cmd := exec.CommandContext(ctx, p.cliPath, args...)
 		cmd.Dir = workDir
 		cmd.Env = filterCLIEnv(os.Environ())
@@ -140,6 +143,7 @@ func (p *ClaudeCLIProvider) ChatStream(ctx context.Context, req ChatRequest, onC
 	}
 
 	for {
+		markCLIOutward(ctx)
 		cmd := exec.CommandContext(ctx, p.cliPath, args...)
 		cmd.WaitDelay = 5 * time.Second // force-close pipes if process lingers after kill
 		cmd.Dir = workDir
@@ -292,4 +296,12 @@ func (p *ClaudeCLIProvider) ChatStream(ctx context.Context, req ChatRequest, onC
 		onChunk(StreamChunk{Done: true})
 		return &finalResp, nil
 	}
+}
+
+// markCLIOutward flags the current run attempt as having reached beyond the gateway. The CLI runs
+// its tools out of process (goclaw MCP bridge, per-agent MCP servers, its own Bash/WebFetch), none
+// of which pass through the goclaw tool registry, so the run guard cannot see them individually:
+// once the CLI starts, a retry of the same logical request is never safe.
+func markCLIOutward(ctx context.Context) {
+	runguard.FromContext(ctx).MarkOutward("claude_cli")
 }

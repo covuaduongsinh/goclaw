@@ -54,6 +54,22 @@ type BridgeTool struct {
 	// the server reset its session lifecycle. Optional — nil falls back to
 	// "connected=false + wait for health loop". Wired via WithForceReconnect.
 	forceReconnect func(reason string)
+	readOnly       bool // admin-declared read-only (ToolHints.ReadOnlyTools)
+}
+
+// WithReadOnly marks the tool as admin-declared read-only; see EffectClass.
+func (t *BridgeTool) WithReadOnly(v bool) *BridgeTool {
+	t.readOnly = v
+	return t
+}
+
+// EffectClass implements tools.EffectClassifier: MCP tools are assumed to have external side
+// effects (outward) unless the admin marked them read-only.
+func (t *BridgeTool) EffectClass() tools.EffectClass {
+	if t.readOnly {
+		return tools.EffectRead
+	}
+	return tools.EffectOutward
 }
 
 // NewBridgeTool creates a BridgeTool from an MCP Tool definition.

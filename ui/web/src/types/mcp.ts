@@ -15,6 +15,8 @@ export interface MCPServerSettings {
   tool_hints?: {
     global?: string;
     tools?: Record<string, string>;
+    /** Tool names an admin marked read-only (not replay-unsafe / approval-free). Edited via API. */
+    read_only_tools?: string[];
   };
   oauth?: MCPOAuthSettings;
 }

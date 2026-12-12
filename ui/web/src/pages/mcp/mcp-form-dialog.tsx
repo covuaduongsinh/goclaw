@@ -160,7 +160,9 @@ export function MCPFormDialog({ open, onOpenChange, server, onSubmit, onTest, on
       const val = v.trim();
       if (key && val) trimmedTools[key] = val;
     }
-    const hasHints = trimmedGlobal !== "" || Object.keys(trimmedTools).length > 0;
+    // read_only_tools has no form control yet; carry it over so saving the form does not drop it.
+    const readOnlyTools = server?.settings?.tool_hints?.read_only_tools ?? [];
+    const hasHints = trimmedGlobal !== "" || Object.keys(trimmedTools).length > 0 || readOnlyTools.length > 0;
     const settings: NonNullable<MCPServerInput["settings"]> = {
       require_user_credentials: data.requireUserCreds,
     };
@@ -168,6 +170,7 @@ export function MCPFormDialog({ open, onOpenChange, server, onSubmit, onTest, on
       settings.tool_hints = {
         ...(trimmedGlobal ? { global: trimmedGlobal } : {}),
         ...(Object.keys(trimmedTools).length > 0 ? { tools: trimmedTools } : {}),
+        ...(readOnlyTools.length > 0 ? { read_only_tools: readOnlyTools } : {}),
       };
     }
     if (!isStdio && data.oauthEnabled) {
