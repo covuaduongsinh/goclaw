@@ -46,7 +46,39 @@ func (g *GuardedMemoryStore) PutDocument(ctx context.Context, agentID, userID, p
 	if isMainMemoryPath(path) {
 		redacted = g.makeRoom(ctx, agentID, userID, path, redacted)
 	}
-	return g.MemoryStore.PutDocument(ctx, agentID, userID, path, redacted)
+	return g.put(ctx, agentID, userID, path, redacted, "")
+}
+
+// writeMeta describes the current write for the journal. op overrides the context's op
+// (used for archive writes).
+func writeMeta(ctx context.Context, op string) store.MemoryWriteMeta {
+	info := store.MemoryWriteInfoFromContext(ctx)
+	if op == "" {
+		op = info.Op
+	}
+	meta := store.MemoryWriteMeta{Op: op, Actor: info.Actor, ActorRef: info.Ref, Redact: redactString}
+	if rc := store.RunContextFromCtx(ctx); rc != nil {
+		meta.RunID = rc.RunID
+	}
+	return meta
+}
+
+func redactString(s string) string { out, _ := RedactCredentials(s); return out }
+
+// put writes through the store's atomic journaled path when it has one, else a plain write.
+func (g *GuardedMemoryStore) put(ctx context.Context, agentID, userID, path, content, op string) error {
+	if w, ok := g.MemoryStore.(store.JournaledMemoryWriter); ok {
+		return w.PutDocumentJournaled(ctx, agentID, userID, path, content, writeMeta(ctx, op))
+	}
+	return g.MemoryStore.PutDocument(ctx, agentID, userID, path, content)
+}
+
+// DeleteDocument journals the deletion (with the deleted content) when the store supports it.
+func (g *GuardedMemoryStore) DeleteDocument(ctx context.Context, agentID, userID, path string) error {
+	if w, ok := g.MemoryStore.(store.JournaledMemoryWriter); ok {
+		return w.DeleteDocumentJournaled(ctx, agentID, userID, path, writeMeta(ctx, ""))
+	}
+	return g.MemoryStore.DeleteDocument(ctx, agentID, userID, path)
 }
 
 // makeRoom archives evicted entries (archive first, main file afterwards) and returns the content
@@ -70,7 +102,7 @@ func (g *GuardedMemoryStore) makeRoom(ctx context.Context, agentID, userID, path
 		slog.Warn("memory.archive_read_failed", "agent", agentID, "path", path, "error", err)
 		return content
 	}
-	if err := g.MemoryStore.PutDocument(ctx, agentID, userID, ArchivePath, prependArchive(existing, evicted, now)); err != nil {
+	if err := g.put(ctx, agentID, userID, ArchivePath, prependArchive(existing, evicted, now), store.MemoryOpArchive); err != nil {
 		slog.Warn("memory.archive_failed", "agent", agentID, "path", path, "error", err)
 		return content
 	}

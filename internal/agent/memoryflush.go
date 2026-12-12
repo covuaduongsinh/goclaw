@@ -272,7 +272,7 @@ func (l *Loop) extractiveMemoryFallback(ctx context.Context, sessionKey string, 
 		extracted = existing + "\n\n---\n\n" + extracted
 	}
 
-	if err := l.memStore.PutDocument(ctx, agentID, userID, docPath, extracted); err != nil {
+	if err := l.memStore.PutDocument(store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorAgent}), agentID, userID, docPath, extracted); err != nil {
 		slog.Warn("memory flush: extractive fallback write failed", "session", sessionKey, "error", err)
 		return
 	}

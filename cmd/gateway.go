@@ -318,6 +318,15 @@ func runGateway() {
 		}
 		return 0
 	}})
+	if pgStores.MemoryRevisions != nil && pgStores.Tenants != nil {
+		stopRevRetention := memoryguard.StartRevisionRetention(pgStores.MemoryRevisions, pgStores.Tenants, func() int {
+			if m := cfg.Agents.Defaults.Memory; m != nil {
+				return m.RevisionRetentionDays
+			}
+			return 0
+		}, 6*time.Hour)
+		defer stopRevRetention()
+	}
 	if browserMgr != nil && pgStores != nil && pgStores.BrowserCookies != nil && cfg.Tools.Browser.CookieSyncEnabled {
 		browserMgr.SetCookieProvider(newStoreBrowserCookieProvider(pgStores.BrowserCookies))
 	}
@@ -1084,6 +1093,11 @@ func runGateway() {
 	// Register quota usage RPC.
 	methods.NewQuotaMethods(quotaChecker, pgStores.DB).Register(server.Router())
 	server.SetQuotaChecker(quotaChecker)
+
+	// Memory history RPC (memory.revisions.list/undo)
+	if pgStores.MemoryRevisions != nil && pgStores.Memory != nil {
+		methods.NewMemoryRevisionsMethods(pgStores.MemoryRevisions, &memoryguard.RevisionService{Revisions: pgStores.MemoryRevisions, Memory: pgStores.Memory}).Register(server.Router())
+	}
 
 	// API key management RPC
 	if pgStores.APIKeys != nil {

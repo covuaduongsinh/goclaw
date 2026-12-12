@@ -234,3 +234,86 @@ func TestGuardedMemory_TransientArchiveReadErrorNeverOverwritesArchive(t *testin
 		t.Fatal("no entry may be evicted when the archive cannot be read")
 	}
 }
+
+// journalMem additionally implements store.JournaledMemoryWriter and records what it was given.
+type journalMem struct {
+	*fakeMem
+	puts    []journalCall
+	deletes []journalCall
+}
+
+type journalCall struct {
+	path    string
+	content string
+	meta    store.MemoryWriteMeta
+}
+
+func (j *journalMem) PutDocumentJournaled(_ context.Context, agent, user, path, content string, meta store.MemoryWriteMeta) error {
+	j.puts = append(j.puts, journalCall{path, content, meta})
+	j.fakeMem.docs[agent+"|"+user+"|"+path] = content
+	return nil
+}
+
+func (j *journalMem) DeleteDocumentJournaled(_ context.Context, agent, user, path string, meta store.MemoryWriteMeta) error {
+	j.deletes = append(j.deletes, journalCall{path: path, meta: meta})
+	delete(j.fakeMem.docs, agent+"|"+user+"|"+path)
+	return nil
+}
+
+func TestGuardedMemory_JournaledWritesCarryActorAndRedactor(t *testing.T) {
+	inner := &journalMem{fakeMem: newFakeMem()}
+	g := &GuardedMemoryStore{MemoryStore: inner, MaxChars: func() int { return 20000 }}
+	ctx := store.WithMemoryWrite(context.Background(), store.MemoryWriteInfo{Actor: store.MemoryActorUser, Ref: "alice"})
+
+	if err := g.PutDocument(ctx, "a", "u", "memory/n.md", "password: hunter2hunter2"); err != nil {
+		t.Fatal(err)
+	}
+	if len(inner.puts) != 1 {
+		t.Fatalf("puts = %d", len(inner.puts))
+	}
+	c := inner.puts[0]
+	if strings.Contains(c.content, "hunter2") {
+		t.Fatalf("journaled put got raw content: %q", c.content)
+	}
+	if c.meta.Actor != "user" || c.meta.ActorRef != "alice" {
+		t.Fatalf("meta = %+v", c.meta)
+	}
+	if c.meta.Redact == nil {
+		t.Fatal("Redact must be set so legacy before-content is scrubbed before journaling")
+	}
+	if got, _ := RedactCredentials("x"); got != "x" || c.meta.Redact("password: hunter2hunter2") == "password: hunter2hunter2" {
+		t.Fatal("Redact func does not redact")
+	}
+
+	// Default actor when the caller did not say who is writing.
+	_ = g.PutDocument(context.Background(), "a", "u", "memory/m.md", "hi")
+	if inner.puts[1].meta.Actor != "system" {
+		t.Fatalf("default actor = %q", inner.puts[1].meta.Actor)
+	}
+
+	if err := g.DeleteDocument(ctx, "a", "u", "memory/n.md"); err != nil {
+		t.Fatal(err)
+	}
+	if len(inner.deletes) != 1 || inner.deletes[0].meta.Actor != "user" {
+		t.Fatalf("deletes = %+v", inner.deletes)
+	}
+}
+
+func TestGuardedMemory_ArchiveWriteIsJournaledAsArchiveOp(t *testing.T) {
+	inner := &journalMem{fakeMem: newFakeMem()}
+	g := &GuardedMemoryStore{MemoryStore: inner, MaxChars: func() int { return 260 }}
+	ctx := context.Background()
+	a, b, c := entry("A", 100), entry("B", 100), entry("C", 100)
+	_ = g.PutDocument(ctx, "a", "u", "MEMORY.md", a+"\n\n"+b)
+	_ = g.PutDocument(ctx, "a", "u", "MEMORY.md", a+"\n\n"+b+"\n\n"+c)
+
+	var archive *journalCall
+	for i := range inner.puts {
+		if inner.puts[i].path == ArchivePath {
+			archive = &inner.puts[i]
+		}
+	}
+	if archive == nil || archive.meta.Op != store.MemoryOpArchive {
+		t.Fatalf("archive put missing or wrong op: %+v", archive)
+	}
+}

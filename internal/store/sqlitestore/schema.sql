@@ -2435,3 +2435,23 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_uuid);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);
+
+-- Table: memory_revisions (append-only journal of memory document changes; GĐ2)
+CREATE TABLE IF NOT EXISTS memory_revisions (
+    id             TEXT NOT NULL PRIMARY KEY,
+    tenant_id      TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    agent_id       TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    user_id        VARCHAR(255),
+    path           TEXT NOT NULL,
+    op             VARCHAR(16) NOT NULL,
+    before_hash    VARCHAR(64) NOT NULL DEFAULT '',
+    after_hash     VARCHAR(64) NOT NULL DEFAULT '',
+    before_content TEXT,
+    after_content  TEXT,
+    actor          VARCHAR(20) NOT NULL DEFAULT 'system',
+    actor_ref      VARCHAR(255) NOT NULL DEFAULT '',
+    run_id         VARCHAR(100) NOT NULL DEFAULT '',
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_memrev_tenant_agent_path ON memory_revisions(tenant_id, agent_id, path, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_memrev_tenant_created ON memory_revisions(tenant_id, created_at);

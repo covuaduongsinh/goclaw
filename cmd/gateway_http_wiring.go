@@ -270,7 +270,12 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 
 	// Memory management API
 	if d.pgStores != nil && d.pgStores.Memory != nil {
-		d.server.SetMemoryHandler(httpapi.NewMemoryHandler(d.pgStores.Memory, d.pgStores.Agents))
+		memH := httpapi.NewMemoryHandler(d.pgStores.Memory, d.pgStores.Agents)
+		if d.pgStores.MemoryRevisions != nil {
+			undoSvc := &memoryguard.RevisionService{Revisions: d.pgStores.MemoryRevisions, Memory: d.pgStores.Memory}
+			memH.SetRevisions(d.pgStores.MemoryRevisions, undoSvc, d.pgStores.Tenants)
+		}
+		d.server.SetMemoryHandler(memH)
 	}
 
 	// Knowledge graph API

@@ -128,7 +128,7 @@ func handleMemoryStore(memory store.MemoryStore) mcpserver.ToolHandlerFunc {
 			return toolError("memory.store", err)
 		}
 		userID := req.GetString("user_id", "")
-		if err := memory.PutDocument(ctx, agentID, userID, path, content); err != nil {
+		if err := memory.PutDocument(store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorUser, Ref: store.UserIDFromContext(ctx)}), agentID, userID, path, content); err != nil {
 			return toolError("memory.store", err)
 		}
 		if err := memory.IndexDocument(ctx, agentID, userID, path); err != nil {
@@ -149,7 +149,7 @@ func handleMemoryDelete(memory store.MemoryStore) mcpserver.ToolHandlerFunc {
 			return toolError("memory.delete", err)
 		}
 		userID := req.GetString("user_id", "")
-		if err := memory.DeleteDocument(ctx, agentID, userID, path); err != nil {
+		if err := memory.DeleteDocument(store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorUser, Ref: store.UserIDFromContext(ctx)}), agentID, userID, path); err != nil {
 			return toolError("memory.delete", err)
 		}
 		return jsonToolResult(map[string]string{"ok": "true"})

@@ -198,7 +198,7 @@ func (m *MemoryInterceptor) WriteFile(ctx context.Context, path, content string,
 	content, _, _ = RedactMemorySecrets(content)
 
 	// Write document to DB
-	if err := m.memStore.PutDocument(ctx, agentStr, userID, relPath, content); err != nil {
+	if err := m.memStore.PutDocument(store.WithMemoryWrite(ctx, store.MemoryWriteInfo{Actor: store.MemoryActorAgent}), agentStr, userID, relPath, content); err != nil {
 		return MemoryWriteResult{Handled: true}, err
 	}
 

@@ -81,6 +81,9 @@ const (
 	MethodApprovalsApprove = "exec.approval.approve"
 	MethodApprovalsDeny    = "exec.approval.deny"
 
+	MethodMemoryRevisionsList = "memory.revisions.list"
+	MethodMemoryRevisionsUndo = "memory.revisions.undo"
+
 	MethodUsageGet     = "usage.get"
 	MethodUsageSummary = "usage.summary"
 
