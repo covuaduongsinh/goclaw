@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"github.com/nextlevelbuilder/goclaw/internal/departmentsvc"
 	"log/slog"
 	"os"
 	"time"
@@ -320,6 +321,14 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 	// V3: Orchestration mode API (read-only)
 	if d.pgStores != nil && d.pgStores.Agents != nil {
 		d.server.SetOrchestrationHandler(httpapi.NewOrchestrationHandler(d.pgStores.Agents, d.pgStores.Teams, d.pgStores.AgentLinks))
+	}
+
+	// Departments (department + Chief delegation reach) HTTP mirror of departments.* WS
+	if d.pgStores != nil && d.pgStores.Agents != nil && d.pgStores.AgentLinks != nil {
+		d.server.SetDepartmentsHandler(httpapi.NewDepartmentsHandler(
+			departmentsvc.New(d.pgStores.Agents, d.pgStores.AgentLinks, d.pgStores.SystemConfigs, d.agentRouter, d.msgBus),
+			d.pgStores.Tenants,
+		))
 	}
 
 	// V3: Per-agent v3 feature flags API

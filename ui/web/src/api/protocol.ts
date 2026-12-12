@@ -133,6 +133,11 @@ export const Methods = {
   AGENTS_LINKS_UPDATE: "agents.links.update",
   AGENTS_LINKS_DELETE: "agents.links.delete",
 
+  // Departments (department + Chief delegation reach)
+  DEPARTMENTS_MAP: "departments.map",
+  DEPARTMENTS_ASSIGN: "departments.assign",
+  DEPARTMENTS_POLICY_SET: "departments.policy.set",
+
   // Agent teams
   TEAMS_LIST: "teams.list",
   TEAMS_CREATE: "teams.create",

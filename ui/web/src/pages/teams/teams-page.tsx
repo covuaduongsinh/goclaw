@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router";
-import { Users, Link2 } from "lucide-react";
+import { Users, Link2, Building2 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { TeamDetailPage } from "./team-detail-page";
 import { TeamsListTab } from "./teams-list-tab";
 import { TeamLinksTab } from "./links/team-links-tab";
+import { DepartmentsTab } from "./departments/departments-tab";
 
-type TabId = "teams" | "links";
+type TabId = "teams" | "departments" | "links";
 
 const TABS: { id: TabId; icon: typeof Users }[] = [
   { id: "teams", icon: Users },
+  { id: "departments", icon: Building2 },
   { id: "links", icon: Link2 },
 ];
 
@@ -50,6 +52,11 @@ export function TeamsPage() {
 
       {/* Tab content */}
       {activeTab === "teams" && <TeamsListTab onSelectTeam={(id) => navigate(`/teams/${id}`)} />}
+      {activeTab === "departments" && (
+        <div className="mt-6">
+          <DepartmentsTab />
+        </div>
+      )}
       {activeTab === "links" && (
         <div className="mt-6">
           <TeamLinksTab />

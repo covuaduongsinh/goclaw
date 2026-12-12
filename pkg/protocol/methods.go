@@ -128,6 +128,13 @@ const (
 	MethodAgentsLinksDelete = "agents.links.delete"
 )
 
+// Departments (department + Chief model that derives delegation reach)
+const (
+	MethodDepartmentsMap       = "departments.map"
+	MethodDepartmentsAssign    = "departments.assign"
+	MethodDepartmentsPolicySet = "departments.policy.set"
+)
+
 // Agent teams
 const (
 	MethodTeamsList                = "teams.list"

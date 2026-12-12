@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/nextlevelbuilder/goclaw/internal/departments"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -491,6 +492,9 @@ func (h *AgentsHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	if oc, ok := allowed["other_config"]; ok && oc != nil {
 		switch v := oc.(type) {
 		case map[string]any:
+			// Department membership is managed by the departments API; keep it when
+			// a wholesale other_config update omits it.
+			departments.PreserveInMap(ag.OtherConfig, v)
 			if err := store.ValidateV3Flags(v); err != nil {
 				writeError(w, http.StatusBadRequest, protocol.ErrInvalidRequest, err.Error())
 				return

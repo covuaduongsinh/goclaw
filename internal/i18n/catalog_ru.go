@@ -127,12 +127,14 @@ func init() {
 		MsgNotImplemented: "%s ещё не реализовано",
 
 		// Agent links
-		MsgLinksNotConfigured: "связи агентов не настроены",
-		MsgInvalidDirection:   "направление должно быть outbound, inbound или bidirectional",
-		MsgSourceTargetSame:   "источник и цель должны быть разными агентами",
-		MsgCannotDelegateOpen: "нельзя делегировать открытым агентам — целью делегирования могут быть только предопределённые агенты",
-		MsgNoUpdatesProvided:  "обновления не предоставлены",
-		MsgInvalidLinkStatus:  "статус должен быть active или disabled",
+		MsgLinksNotConfigured:       "связи агентов не настроены",
+		MsgInvalidDirection:         "направление должно быть outbound, inbound или bidirectional",
+		MsgSourceTargetSame:         "источник и цель должны быть разными агентами",
+		MsgCannotDelegateOpen:       "нельзя делегировать открытым агентам — целью делегирования могут быть только предопределённые агенты",
+		MsgNoUpdatesProvided:        "обновления не предоставлены",
+		MsgInvalidLinkStatus:        "статус должен быть active или disabled",
+		MsgDepartmentsNotConfigured: "отделы не настроены",
+		MsgInvalidReach:             "reach должен быть open, chiefs или closed",
 
 		// Teams
 		MsgTeamsNotConfigured:   "команды не настроены",

@@ -390,6 +390,7 @@
   },
   "tabs": {
     "teams": "Agent Team",
+    "departments": "Phòng ban",
     "board": "Bảng",
     "links": "Agent Link",
     "settings": "Cài đặt"
@@ -423,5 +424,42 @@
     "updated": "Đã cập nhật liên kết",
     "updateFailed": "Cập nhật liên kết thất bại",
     "sameAgentError": "Agent nguồn và đích phải khác nhau."
+  },
+  "departments": {
+    "title": "Phòng ban",
+    "summary": "Phối hợp: {{reach}} · {{count}} đường giao việc được suy ra",
+    "coordination": "Phối hợp giữa các phòng ban",
+    "empty": "Chưa có phòng ban. Gán phòng ban cho agent (và chọn một Chief) — đường giao việc sẽ tự được suy ra.",
+    "unassigned": "Chưa thuộc phòng ban",
+    "unassignedHint": "Các agent này chỉ giao việc qua agent link tường minh.",
+    "chief": "Chief",
+    "edit": "Sửa",
+    "loadFailed": "Không tải được phòng ban",
+    "saved": "Đã lưu phòng ban",
+    "saveFailed": "Không lưu được phòng ban",
+    "policy": {
+      "title": "Phối hợp giữa các phòng ban",
+      "description": "Cách agent ở các phòng khác nhau giao việc cho nhau. Agent không thuộc phòng nào chỉ dùng agent link tường minh.",
+      "open": "Tất cả agent",
+      "openHint": "Agent nào có phòng ban cũng giao việc được cho agent khác.",
+      "chiefs": "Chỉ qua Chief",
+      "chiefsHint": "Việc giữa các phòng đi qua Chief; trong cùng phòng mọi người phối hợp tự do.",
+      "closed": "Không phối hợp",
+      "closedHint": "Các phòng làm việc riêng. Chief vẫn với tới được các phòng mình phụ trách."
+    },
+    "assign": {
+      "description": "Chọn phòng ban. Chief là người đứng đầu phòng và là đầu mối với các phòng khác.",
+      "department": "Phòng ban",
+      "departmentPlaceholder": "VD: Công nghệ",
+      "departmentHint": "Gõ tên mới hoặc chọn tên có sẵn. Để trống để đưa agent ra khỏi phòng ban.",
+      "chief": "Chief của phòng",
+      "chiefHint": "Nhận việc liên phòng ban của phòng này.",
+      "managed": "Phụ trách thêm",
+      "managedPlaceholder": "Marketing, Vận hành",
+      "managedHint": "Các phòng khác Chief này cũng phụ trách, cách nhau bằng dấu phẩy (VD: COS tổng).",
+      "openWarning": "Đây là agent loại open: giao việc đi được nhưng không nhận được việc suy ra từ phòng ban (agent open không có ngữ cảnh dùng chung).",
+      "canDelegateTo": "Hiện giao việc được cho",
+      "none": "không ai"
+    }
   }
 }

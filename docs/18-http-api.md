@@ -991,6 +991,18 @@ PATCH /v1/agents/{agentID}/evolution/suggestions/{suggestionID}
 
 ---
 
+## Departments
+
+Department + Chief model that derives agent delegation reach (see `docs/11-agent-teams.md`). Mirrors the `departments.*` WS methods.
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/v1/departments` | any authenticated | Departments, unassigned agents, policy, derived edges |
+| PUT | `/v1/departments` | tenant admin | Bulk assign: `{"assignments":[{"agent":"dev","department":"Công nghệ","isChief":false}],"replace":false,"policy":{"reach":"chiefs"}}` |
+| PUT | `/v1/departments/policy` | tenant admin | `{"reach":"open\|chiefs\|closed","blocked":[["A","B"]]}` |
+
+Responses use the `departments.map` shape: `{policy, departments:[{name,chiefs,members}], unassigned, edges:[{from,to}], edgeCount}`; `PUT /v1/departments` wraps it as `{updated, cleared, map}`.
+
 ## 15. Orchestration Mode
 
 Determines how an agent routes requests (standalone, delegation, team-based).

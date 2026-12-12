@@ -315,7 +315,15 @@ func (t *DelegateTool) Execute(ctx context.Context, args map[string]any) *Result
 		return ErrorResult("failed to check delegation permission")
 	}
 	if link == nil {
-		return ErrorResult(fmt.Sprintf("no delegation link from current agent to %q", agentKey))
+		msg := fmt.Sprintf("no delegation link from current agent to %q", agentKey)
+		if adv, ok := t.links.(interface {
+			HandoffHint(ctx context.Context, from, to uuid.UUID) string
+		}); ok {
+			if hint := adv.HandoffHint(ctx, fromAgentID, target.ID); hint != "" {
+				msg += ". " + hint
+			}
+		}
+		return ErrorResult(msg)
 	}
 	_ = link
 
