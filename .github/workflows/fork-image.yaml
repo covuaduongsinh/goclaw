@@ -46,6 +46,7 @@ jobs:
           build-args: |
             ENABLE_EMBEDUI=true
             ENABLE_PYTHON=true
+            ENABLE_CLAUDE_CLI=true
             ENABLE_OTEL=false
             ENABLE_FULL_SKILLS=false
             VERSION=fork-dev
